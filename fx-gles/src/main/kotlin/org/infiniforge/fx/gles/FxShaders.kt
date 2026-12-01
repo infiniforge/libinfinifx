@@ -402,4 +402,189 @@ internal object FxShaders {
             fragColor = fxFromLinearPremul(result, uOutputAlphaMode, uOutputColorEncoding);
         }
     """
+
+    const val LIGHTNING_SEGMENT = """
+        #version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform vec2 uP1;
+        uniform vec2 uP2;
+        uniform vec3 uColor;
+        uniform float uBoltWidth;
+        uniform float uGlow;
+        uniform int uBranchCount;
+        uniform float uSeed;
+        uniform float uTime;
+        uniform float uIntensity;
+        uniform int uOutputAlphaMode;
+        uniform int uOutputColorEncoding;
+        out vec4 fragColor;
+
+        float hashSegment(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21) + uSeed);
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+        }
+
+        float randomSignalSeg(float coordinate, float key) {
+            float segment = floor(coordinate);
+            float phase = fract(coordinate);
+            float sampleA = hashSegment(vec2(key, segment));
+            float sampleB = hashSegment(vec2(key, segment + 1.0));
+            return mix(sampleA, sampleB, phase) - 0.5;
+        }
+
+        float spineDisp(float u, float timeVal) {
+            float strikeEpoch = floor(timeVal * 7.0);
+            float microEpoch = floor(timeVal * 28.0);
+            float keyA = strikeEpoch * 19.31 + uSeed * 100.0;
+            float keyB = strikeEpoch * 37.13 + uSeed * 100.0;
+            float microKey = microEpoch * 13.43 + uSeed * 100.0;
+
+            float taper = smoothstep(0.0, 0.08, u) * smoothstep(1.0, 0.92, u);
+
+            float coarseKink = randomSignalSeg(u * 9.0, keyA) * 0.08;
+            float stepKink = randomSignalSeg(u * 23.0, keyB) * 0.035;
+            float fineStep = randomSignalSeg(u * 49.0, keyB + 41.0) * 0.015;
+            float crackle = randomSignalSeg(u * 87.0, microKey) * 0.007;
+
+            return (coarseKink + stepKink + fineStep + crackle) * taper;
+        }
+
+        void main() {
+            vec2 dir = uP2 - uP1;
+            float len = length(dir);
+            if (len < 0.0001 || uIntensity <= 0.0001) {
+                fragColor = vec4(0.0);
+                return;
+            }
+            vec2 tangent = dir / len;
+            vec2 normal = vec2(-tangent.y, tangent.x);
+
+            vec2 toPixel = vUv - uP1;
+            float u = dot(toPixel, tangent) / len;
+            float perpDist = dot(toPixel, normal);
+
+            float capStart = -u * len;
+            float capEnd = (u - 1.0) * len;
+            float longitudinalDist = max(capStart, capEnd);
+            float axialFade = 1.0 - smoothstep(0.0, 0.02, longitudinalDist);
+            if (axialFade <= 0.0) {
+                fragColor = vec4(0.0);
+                return;
+            }
+
+            float spine = spineDisp(clamp(u, 0.0, 1.0), uTime);
+            float spineDist = abs(perpDist - spine);
+            float pixelAa = max(fwidth(perpDist), 0.001);
+
+            float widthFactor = max(uBoltWidth, 0.1);
+            float core = (1.0 - smoothstep(pixelAa * 0.1 * widthFactor, pixelAa * 0.9 * widthFactor, spineDist)) * axialFade;
+            float outline = (1.0 - smoothstep(pixelAa * 0.5 * widthFactor, pixelAa * 1.8 * widthFactor, spineDist)) * axialFade;
+            float halo = exp(-spineDist / (pixelAa * 4.0 * widthFactor)) * axialFade;
+            float wideGlow = exp(-spineDist / (0.04 * widthFactor)) * axialFade;
+
+            float forkCore = 0.0;
+            float forkOutline = 0.0;
+            float forkHalo = 0.0;
+            float strikeEpoch = floor(uTime * 7.0);
+            int branchCount = clamp(uBranchCount, 0, 8);
+
+            for (int b = 0; b < 8; b++) {
+                if (b < branchCount) {
+                    float bId = float(b);
+                    float branchSeed = strikeEpoch * 13.0 + bId * 17.0 + uSeed * 50.0;
+                    float startU = 0.15 + 0.70 * hashSegment(vec2(branchSeed, 3.0 + bId));
+                    float branchLen = len * (0.15 + 0.25 * hashSegment(vec2(branchSeed + 7.0, 5.0 + bId)));
+                    float side = hashSegment(vec2(branchSeed + 3.0, 8.0 + bId)) < 0.5 ? -1.0 : 1.0;
+
+                    float branchOriginDisp = spineDisp(startU, uTime);
+                    float branchAngle = 0.55 + 0.35 * hashSegment(vec2(branchSeed + 1.0, 11.0 + bId));
+                    vec2 branchDir = normalize(tangent + normal * side * branchAngle);
+                    vec2 branchNormal = vec2(-branchDir.y, branchDir.x);
+
+                    vec2 branchOriginPos = uP1 + tangent * (startU * len) + normal * branchOriginDisp;
+                    vec2 toBranchPixel = vUv - branchOriginPos;
+                    float branchU = dot(toBranchPixel, branchDir);
+                    float branchPerp = dot(toBranchPixel, branchNormal);
+
+                    if (branchU >= 0.0 && branchU <= branchLen) {
+                        float branchNormU = branchU / branchLen;
+                        float branchJagged = randomSignalSeg(branchNormU * 24.0, branchSeed + 23.0) * 0.02 * smoothstep(0.0, 0.1, branchNormU);
+                        float bDist = abs(branchPerp - branchJagged);
+                        float bTaper = 1.0 - smoothstep(0.5, 1.0, branchNormU);
+
+                        float bLine = (1.0 - smoothstep(pixelAa * 0.1 * widthFactor, pixelAa * 0.9 * widthFactor, bDist)) * bTaper;
+                        float bEdge = (1.0 - smoothstep(pixelAa * 0.5 * widthFactor, pixelAa * 1.8 * widthFactor, bDist)) * bTaper;
+                        float bLight = exp(-bDist / (pixelAa * 4.0 * widthFactor)) * bTaper;
+
+                        forkCore = max(forkCore, bLine * 0.65);
+                        forkOutline = max(forkOutline, bEdge * 0.70);
+                        forkHalo = max(forkHalo, bLight * 0.75);
+                    }
+                }
+            }
+
+            float finalCore = max(core, forkCore);
+            float finalOutline = max(outline, forkOutline);
+            float finalHalo = max(halo, forkHalo);
+
+            float totalBloom = (finalHalo * 0.4 + wideGlow * 0.6) * uIntensity * uGlow;
+            float electric = clamp(finalCore * uIntensity * uGlow * 1.2, 0.0, 1.0);
+            float outlineAlpha = clamp(finalOutline * uIntensity * uGlow * 0.8, 0.0, 1.0);
+            float alpha = clamp(outlineAlpha + electric + totalBloom * 0.4, 0.0, 1.0);
+
+            vec3 coreWhite = vec3(0.96, 0.98, 1.0);
+            vec3 electricColor = mix(uColor, coreWhite, clamp(finalCore * 0.95 + 0.05, 0.0, 1.0));
+
+            vec3 premultiplied = clamp(
+                uColor * outlineAlpha + electricColor * electric + uColor * totalBloom * 0.4,
+                vec3(0.0), vec3(alpha)
+            );
+            fragColor = fxFromLinearPremul(vec4(premultiplied, alpha), uOutputAlphaMode, uOutputColorEncoding);
+        }
+    """
+
+    const val SLOW_PHOSPHOR = """
+        #version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform sampler2D uPreviousPhosphor;
+        uniform sampler2D uNewExcitation;
+        uniform int uHasExcitation;
+        uniform float uDecayRate;
+        uniform float uBloom;
+        uniform vec3 uPhosphorColor;
+        uniform vec2 uTexelSize;
+        uniform int uAlphaMode0;
+        uniform int uAlphaMode1;
+        uniform int uColorEncoding0;
+        uniform int uColorEncoding1;
+        uniform int uOutputAlphaMode;
+        uniform int uOutputColorEncoding;
+        out vec4 fragColor;
+
+        void main() {
+            vec4 prev = fxToLinearPremul(texture(uPreviousPhosphor, vUv), uAlphaMode0, uColorEncoding0);
+            vec4 prevL = fxToLinearPremul(texture(uPreviousPhosphor, vUv - vec2(uTexelSize.x * 1.5, 0.0)), uAlphaMode0, uColorEncoding0);
+            vec4 prevR = fxToLinearPremul(texture(uPreviousPhosphor, vUv + vec2(uTexelSize.x * 1.5, 0.0)), uAlphaMode0, uColorEncoding0);
+            vec4 prevD = fxToLinearPremul(texture(uPreviousPhosphor, vUv - vec2(0.0, uTexelSize.y * 1.5)), uAlphaMode0, uColorEncoding0);
+            vec4 prevU = fxToLinearPremul(texture(uPreviousPhosphor, vUv + vec2(0.0, uTexelSize.y * 1.5)), uAlphaMode0, uColorEncoding0);
+
+            vec4 diffused = mix(prev, (prev * 0.5 + (prevL + prevR + prevD + prevU) * 0.125), clamp(uBloom, 0.0, 0.5));
+            vec4 decayed = diffused * clamp(uDecayRate, 0.0, 0.999);
+            decayed.rgb = mix(decayed.rgb, decayed.rgb * uPhosphorColor, 0.12);
+
+            vec4 excitation = vec4(0.0);
+            if (uHasExcitation == 1) {
+                excitation = fxToLinearPremul(texture(uNewExcitation, vUv), uAlphaMode1, uColorEncoding1);
+            }
+
+            vec4 combined = max(decayed, excitation) + decayed * excitation * 0.25;
+            combined.a = clamp(max(decayed.a, excitation.a), 0.0, 1.0);
+            combined.rgb = clamp(combined.rgb, vec3(0.0), vec3(combined.a));
+
+            fragColor = fxFromLinearPremul(combined, uOutputAlphaMode, uOutputColorEncoding);
+        }
+    """
 }

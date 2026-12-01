@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "fx-gles/src/main/kotlin/org/infiniforge/fx/gles/FxShaders.kt"
-EXPECTED = {"VERTEX", "COPY", "CRT", "LCD", "ROTOZOOM", "KALEIDOSCOPE", "WATER", "HEAT_STEP", "HEAT_RIPPLE", "FIRE", "BLEND", "LIGHTNING_SPECTRUM"}
+EXPECTED = {"VERTEX", "COPY", "CRT", "LCD", "ROTOZOOM", "KALEIDOSCOPE", "WATER", "HEAT_STEP", "HEAT_RIPPLE", "FIRE", "BLEND", "LIGHTNING_SPECTRUM", "LIGHTNING_SEGMENT", "SLOW_PHOSPHOR"}
 
 
 def main() -> int:

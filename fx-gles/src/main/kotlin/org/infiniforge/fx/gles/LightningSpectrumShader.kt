@@ -67,8 +67,25 @@ internal object LightningSpectrumShader {
         }
 
         float spineAt(float y, float slot, float animationTime) {
-            float broadJitter = randomSignal(y * 21.0 + animationTime * 1.8, slot + 17.0) * 0.68;
-            float fineJitter = randomSignal(y * 47.0 + animationTime * 3.2, slot + 67.0) * 0.16;
+            float strikeEpoch = floor(animationTime * 6.5);
+            float microEpoch = floor(animationTime * 26.0);
+            float strikeKeyA = slot * 29.17 + strikeEpoch * 17.83;
+            float strikeKeyB = slot * 43.71 + strikeEpoch * 23.41;
+            float microKey = slot * 61.19 + microEpoch * 11.27;
+
+            // Ground the base of the lightning discharge at the column center.
+            float taper = clamp(y * 4.5, 0.12, 1.0);
+
+            // Multiscale stepped leader displacement: macro kinks + intermediate jagged steps.
+            float coarseKink = randomSignal(y * 11.0, strikeKeyA) * 0.52;
+            float stepKink = randomSignal(y * 27.0, strikeKeyB) * 0.22;
+            float broadJitter = (coarseKink + stepKink) * taper;
+
+            // Fine high-frequency stepped detail + high-speed electric plasma crackle.
+            float fineStep = randomSignal(y * 53.0, strikeKeyB + 57.0) * 0.11;
+            float crackle = randomSignal(y * 91.0, microKey) * 0.05;
+            float fineJitter = (fineStep + crackle) * taper;
+
             return 0.5 + broadJitter + fineJitter;
         }
 
@@ -102,7 +119,6 @@ internal object LightningSpectrumShader {
             float y = vUv.y / height;
             float yAa = max(fwidth(y), 0.00001);
             float insideHeight = step(0.0, y) * step(y, 1.0);
-            float noiseA = randomSignal(animationTime * 3.5 + float(slot) * 0.29, float(slot) + 211.0) + 0.5;
             float spine = spineAt(y, float(slot), animationTime);
             float spineDistance = abs(cellX - spine);
             float spineAa = clamp(fwidth(spineDistance), bandPixelAa, bandPixelAa * 2.0);
@@ -113,69 +129,92 @@ internal object LightningSpectrumShader {
             float forkOutline = 0.0;
             float forkHalo = 0.0;
 
+            float strikeEpoch = floor(animationTime * 6.5);
+
             // Each thin side branch gets a shorter secondary twig for a fuller, forked silhouette.
             for (int branch = 0; branch < 8; branch++) {
                 if (branch < branchCount) {
                     float branchId = float(branch);
-                    float start = 0.10 + 0.76 * hash(vec2(float(slot) * 13.0 + branchId, 3.0 + branchId));
-                    float branchLength = 0.12 + 0.20 * hash(vec2(float(slot) * 7.0 + branchId, 5.0 + branchId));
-                    float side = hash(vec2(float(slot) + branchId * 3.0, 8.0 + branchId)) < 0.5 ? -1.0 : 1.0;
+                    float branchSeed = strikeEpoch * 17.0 + float(slot) * 31.0 + branchId * 11.0;
+                    float start = 0.12 + 0.72 * hash(vec2(branchSeed, 3.0 + branchId));
+                    float branchLength = 0.14 + 0.22 * hash(vec2(branchSeed + 7.0, 5.0 + branchId));
+                    float side = hash(vec2(branchSeed + 3.0, 8.0 + branchId)) < 0.5 ? -1.0 : 1.0;
                     float branchY = y - start;
                     float branchOrigin = spineAt(start, float(slot), animationTime);
                     float branchReach = (side > 0.0 ? 1.0 - branchOrigin : branchOrigin)
-                        * (0.35 + 0.55 * hash(vec2(float(slot) + branchId, 11.0 + branchId)));
+                        * (0.35 + 0.55 * hash(vec2(branchSeed + 1.0, 11.0 + branchId)));
                     float slope = branchReach / branchLength;
-                    float branchWiggle = randomSignal(branchY * 31.0 + animationTime * 2.4, float(slot) * 17.0 + branchId) * 0.08;
-                    float branchX = branchOrigin + branchY * side * slope + branchY * branchWiggle;
+                    float branchJagged = randomSignal(branchY * 33.0, branchSeed + 23.0) * 0.12
+                        + randomSignal(branchY * 71.0, branchSeed + 43.0) * 0.05;
+                    float branchAttach = smoothstep(0.0, 0.03, branchY);
+                    float branchX = branchOrigin + branchY * side * slope + branchJagged * branchAttach;
                     float branchRange = smoothstep(-yAa, yAa, branchY)
                         * (1.0 - smoothstep(branchLength - yAa, branchLength + yAa, branchY)) * insideHeight;
+                    float branchTaper = 1.0 - smoothstep(branchLength * 0.55, branchLength, branchY);
                     float branchDistance = abs(cellX - branchX);
                     float branchAa = clamp(fwidth(branchDistance), bandPixelAa, bandPixelAa * 2.0);
-                    float branchLine = (1.0 - smoothstep(branchAa * 0.08, branchAa * 0.72, branchDistance)) * branchRange;
-                    float branchEdge = (1.0 - smoothstep(branchAa * 0.48, branchAa * 0.98, branchDistance)) * branchRange;
-                    float branchLight = exp(-branchDistance / (branchAa * 3.0)) * branchRange;
-                    forkCore = max(forkCore, branchLine);
-                    forkOutline = max(forkOutline, branchEdge);
-                    forkHalo = max(forkHalo, branchLight);
+                    float branchLine = (1.0 - smoothstep(branchAa * 0.08, branchAa * 0.72, branchDistance)) * branchRange * branchTaper;
+                    float branchEdge = (1.0 - smoothstep(branchAa * 0.48, branchAa * 0.98, branchDistance)) * branchRange * branchTaper;
+                    float branchLight = exp(-branchDistance / (branchAa * 3.0)) * branchRange * branchTaper;
+                    forkCore = max(forkCore, branchLine * 0.68);
+                    forkOutline = max(forkOutline, branchEdge * 0.74);
+                    forkHalo = max(forkHalo, branchLight * 0.78);
 
                     float twigStart = branchLength * 0.42;
                     float twigY = branchY - twigStart;
-                    float twigSide = side * (hash(vec2(float(slot) + branchId, 19.0 + branchId)) < 0.5 ? -1.0 : 1.0);
-                    float twigLength = branchLength * (0.28 + 0.28 * hash(vec2(float(slot) * 5.0 + branchId, 23.0 + branchId)));
-                    float twigWiggleAtStart = randomSignal(twigStart * 31.0 + animationTime * 2.4, float(slot) * 17.0 + branchId) * 0.08;
-                    float twigOrigin = branchOrigin + twigStart * side * slope + twigStart * twigWiggleAtStart;
+                    float twigSide = side * (hash(vec2(branchSeed + 15.0, 19.0 + branchId)) < 0.5 ? -1.0 : 1.0);
+                    float twigLength = branchLength * (0.28 + 0.28 * hash(vec2(branchSeed + 19.0, 23.0 + branchId)));
+                    float twigJaggedAtStart = (randomSignal(twigStart * 33.0, branchSeed + 23.0) * 0.12
+                        + randomSignal(twigStart * 71.0, branchSeed + 43.0) * 0.05) * smoothstep(0.0, 0.03, twigStart);
+                    float twigOrigin = branchOrigin + twigStart * side * slope + twigJaggedAtStart;
                     float twigReach = (twigSide > 0.0 ? 1.0 - twigOrigin : twigOrigin)
-                        * (0.35 + 0.55 * hash(vec2(float(slot) + branchId, 29.0 + branchId)));
+                        * (0.35 + 0.55 * hash(vec2(branchSeed + 27.0, 29.0 + branchId)));
                     float twigSlope = twigReach / twigLength;
-                    float twigWiggle = randomSignal(twigY * 43.0 + animationTime * 2.8, float(slot) * 23.0 + branchId) * 0.065;
-                    float twigX = twigOrigin + twigY * twigSide * twigSlope + twigY * twigWiggle;
+                    float twigJagged = randomSignal(twigY * 47.0, branchSeed + 37.0) * 0.08;
+                    float twigAttach = smoothstep(0.0, 0.02, twigY);
+                    float twigX = twigOrigin + twigY * twigSide * twigSlope + twigJagged * twigAttach;
                     float twigRange = smoothstep(-yAa, yAa, twigY)
                         * (1.0 - smoothstep(twigLength - yAa, twigLength + yAa, twigY)) * branchRange;
+                    float twigTaper = 1.0 - smoothstep(twigLength * 0.5, twigLength, twigY);
                     float twigDistance = abs(cellX - twigX);
                     float twigAa = clamp(fwidth(twigDistance), bandPixelAa, bandPixelAa * 2.0);
-                    float twigLine = (1.0 - smoothstep(twigAa * 0.08, twigAa * 0.72, twigDistance)) * twigRange;
-                    float twigEdge = (1.0 - smoothstep(twigAa * 0.48, twigAa * 0.98, twigDistance)) * twigRange;
-                    float twigLight = exp(-twigDistance / (twigAa * 3.0)) * twigRange;
-                    forkCore = max(forkCore, twigLine);
-                    forkOutline = max(forkOutline, twigEdge);
-                    forkHalo = max(forkHalo, twigLight);
+                    float twigLine = (1.0 - smoothstep(twigAa * 0.08, twigAa * 0.72, twigDistance)) * twigRange * twigTaper;
+                    float twigEdge = (1.0 - smoothstep(twigAa * 0.48, twigAa * 0.98, twigDistance)) * twigRange * twigTaper;
+                    float twigLight = exp(-twigDistance / (twigAa * 3.0)) * twigRange * twigTaper;
+                    forkCore = max(forkCore, twigLine * 0.42);
+                    forkOutline = max(forkOutline, twigEdge * 0.48);
+                    forkHalo = max(forkHalo, twigLight * 0.52);
                 }
             }
 
-            float flicker = 0.65 + 0.35 * (randomSignal(animationTime * 4.3 + float(slot) * 0.41 + noiseA, float(slot) + 307.0) + 0.5);
+            // High-voltage discharge dynamics: stroboscopic return-stroke burst + micro-crackle.
+            float strokePhase = fract(animationTime * 6.5);
+            float strikeFlash = exp(-strokePhase * 3.2);
+            float microStrobe = 0.62 + 0.38 * hash(vec2(float(slot) * 17.3, floor(animationTime * 26.0)));
+            float flicker = mix(0.52, 1.0, strikeFlash) * microStrobe;
             float activity = max(level, 0.08) * flicker;
 
             float outlineShape = max(outline, forkOutline) * insideHeight;
             float coreShape = max(core, forkCore) * insideHeight;
             halo = max(halo, forkHalo) * insideHeight;
-            float electric = clamp(coreShape * activity * uGlow, 0.0, 1.0);
-            float outlineAlpha = clamp(outlineShape * activity * uGlow * 0.72, 0.0, 1.0);
-            float alpha = clamp(outlineAlpha + electric + halo * activity * uGlow * 0.12, 0.0, 1.0);
+
+            // Wide atmospheric corona bloom around the high-voltage discharge channel.
+            float wideHalo = exp(-spineDistance * 15.0) * insideHeight;
+            float totalGlow = (halo * 0.4 + wideHalo * 0.6) * activity * uGlow;
+
+            float electric = clamp(coreShape * activity * uGlow * 1.15, 0.0, 1.0);
+            float outlineAlpha = clamp(outlineShape * activity * uGlow * 0.82, 0.0, 1.0);
+            float alpha = clamp(outlineAlpha + electric + totalGlow * 0.45, 0.0, 1.0);
+
             int paletteIndex = slot % max(uPaletteCount, 1);
             vec3 palette = fxSrgbDecode(samplePalette(paletteIndex));
-            vec3 electricColor = mix(palette, vec3(0.92, 0.98, 1.0), clamp(coreShape * 0.9, 0.0, 1.0));
+
+            // Intense superheated white-hot core with a hint of electric tint, surrounded by vivid palette ionization.
+            vec3 coreWhite = vec3(0.96, 0.98, 1.0);
+            vec3 electricColor = mix(palette, coreWhite, clamp(coreShape * 0.95 + 0.05, 0.0, 1.0));
+
             vec3 premultiplied = clamp(
-                palette * outlineAlpha + electricColor * electric + palette * halo * activity * uGlow * 0.12,
+                palette * outlineAlpha + electricColor * electric + palette * totalGlow * 0.45,
                 vec3(0.0), vec3(alpha)
             );
             fragColor = fxFromLinearPremul(vec4(premultiplied, alpha), uOutputAlphaMode, uOutputColorEncoding);

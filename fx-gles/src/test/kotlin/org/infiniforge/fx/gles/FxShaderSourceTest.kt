@@ -18,6 +18,8 @@ class FxShaderSourceTest {
             FxShaders.HEAT_RIPPLE,
             FxShaders.FIRE,
             FxShaders.BLEND,
+            FxShaders.LIGHTNING_SEGMENT,
+            FxShaders.SLOW_PHOSPHOR,
             LightningSpectrumShader.LIGHTNING_SPECTRUM,
         )
         shaders.forEach { source ->

@@ -193,6 +193,63 @@ internal class GlesPassRenderer {
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
     }
 
+    fun drawLightning(
+        target: FxRenderTarget,
+        x1: Float,
+        y1: Float,
+        x2: Float,
+        y2: Float,
+        color: FloatArray = floatArrayOf(0.9f, 0.95f, 1f),
+        width: Float = 1f,
+        glow: Float = 1f,
+        branchCount: Int = 5,
+        seed: Float = 0f,
+        time: Float = 0f,
+        intensity: Float = 1f,
+    ) {
+        draw(
+            fragmentSource = FxShaders.LIGHTNING_SEGMENT,
+            target = target,
+            textures = emptyList(),
+            uniforms = mapOf(
+                "uP1" to floatArrayOf(x1, y1),
+                "uP2" to floatArrayOf(x2, y2),
+                "uColor" to color,
+                "uBoltWidth" to width,
+                "uGlow" to glow,
+                "uBranchCount" to branchCount.coerceIn(0, 8),
+                "uSeed" to seed,
+                "uTime" to time,
+                "uIntensity" to intensity,
+            ),
+        )
+    }
+
+    fun simulateSlowPhosphor(
+        previousPhosphor: FxTexture,
+        newExcitation: FxTexture?,
+        output: FxRenderTarget,
+        decayRate: Float = 0.92f,
+        bloom: Float = 0.15f,
+        phosphorColor: FloatArray = floatArrayOf(0.2f, 0.95f, 0.6f),
+    ) {
+        val textures = if (newExcitation != null) listOf(previousPhosphor, newExcitation) else listOf(previousPhosphor)
+        draw(
+            fragmentSource = FxShaders.SLOW_PHOSPHOR,
+            target = output,
+            textures = textures,
+            uniforms = mapOf(
+                "uPreviousPhosphor" to 0,
+                "uNewExcitation" to if (newExcitation != null) 1 else 0,
+                "uHasExcitation" to if (newExcitation != null) 1 else 0,
+                "uDecayRate" to decayRate.coerceIn(0f, 0.999f),
+                "uBloom" to bloom.coerceIn(0f, 0.5f),
+                "uPhosphorColor" to phosphorColor,
+                "uTexelSize" to floatArrayOf(1f / output.width.coerceAtLeast(1), 1f / output.height.coerceAtLeast(1)),
+            ),
+        )
+    }
+
     fun abandonAfterContextLoss() { programs.clear() }
 
     fun close() {

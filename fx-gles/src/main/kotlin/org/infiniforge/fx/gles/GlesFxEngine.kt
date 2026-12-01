@@ -25,6 +25,7 @@ class GlesFxEngine(
     val capabilities: GlesCapabilities
     private val pool: SurfacePool
     private val passes = GlesPassRenderer()
+    val lightningRenderer: LightningRenderer = LightningRenderer(passes)
     private val runtimes = mutableMapOf<String, Pair<String, FxEffectRuntime>>()
     private val parameterOverrides = mutableMapOf<String, Map<String, FxParameterValue>>()
     private var descriptorsByNode = emptyMap<String, FxEffectDescriptor>()

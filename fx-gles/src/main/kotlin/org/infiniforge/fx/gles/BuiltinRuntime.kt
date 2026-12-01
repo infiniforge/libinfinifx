@@ -16,6 +16,9 @@ internal class BuiltinRuntime(
     private val heat: HeatSimulation? = if (effectId == "distort:heat-ripple" || effectId == "generator:fire") {
         HeatSimulation(passes, surfaces)
     } else null
+    private val phosphorLightning: PhosphorLightningSimulation? = if (effectId == "generator:lightning-spectrum") {
+        PhosphorLightningSimulation(passes, surfaces)
+    } else null
     private var waterTimeSeconds = 0f
     private val rotozoomMotion = AnimatedRotationMotion()
     private val kaleidoscopeMotion = AnimatedRotationMotion()
@@ -156,48 +159,53 @@ internal class BuiltinRuntime(
                 sim.render(frame, inputs, output, parameters, fire = true)
             }
             "generator:lightning-spectrum" -> {
-                val bands = frame.audio?.bands.orEmpty()
-                fun bandGroup(start: Int) = FloatArray(4) { index -> bands.getOrNull(start + index) ?: 0f }
-                val hasBands = bands.isNotEmpty()
-                val time = (frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f
-                val seedBits = frame.randomSeed xor (frame.randomSeed ushr 32)
-                val seed = (seedBits and 0xffffL) / 65535f
-                passes.draw(LightningSpectrumShader.LIGHTNING_SPECTRUM, output, emptyList(), mapOf(
-                    "uBands0" to bandGroup(0),
-                    "uBands1" to bandGroup(4),
-                    "uBands2" to bandGroup(8),
-                    "uBands3" to bandGroup(12),
-                    "uBandCount" to minOf(16, bands.size),
-                    "uAudioPresent" to if (hasBands) 1 else 0,
-                    "uTime" to time,
-                    "uSeed" to seed,
-                    "uGain" to parameters.float("gain"),
-                    "uMaxHeight" to parameters.float("maxHeight"),
-                    "uWidthScale" to parameters.float("widthScale"),
-                    "uGlow" to parameters.float("glow"),
-                    "uIdleHeight" to parameters.float("idleHeight"),
-                    "uAnimationSpeed" to parameters.float("animationSpeed"),
-                    "uBranchCount" to parameters.int("branchCount"),
-                    "uPaletteCount" to (frame.channels.values["fx.palette.count"]?.toInt()?.coerceIn(1, 8) ?: 1),
-                    "uPalette0" to framePalette(frame.channels.values, 0),
-                    "uPalette1" to framePalette(frame.channels.values, 1),
-                    "uPalette2" to framePalette(frame.channels.values, 2),
-                    "uPalette3" to framePalette(frame.channels.values, 3),
-                    "uPalette4" to framePalette(frame.channels.values, 4),
-                    "uPalette5" to framePalette(frame.channels.values, 5),
-                    "uPalette6" to framePalette(frame.channels.values, 6),
-                    "uPalette7" to framePalette(frame.channels.values, 7),
-                    "uOutputAlphaMode" to when (output.alphaMode) {
-                        FxAlphaMode.OPAQUE -> 0
-                        FxAlphaMode.STRAIGHT -> 1
-                        FxAlphaMode.PREMULTIPLIED -> 2
-                    },
-                    "uOutputColorEncoding" to when (output.colorEncoding) {
-                        FxColorEncoding.LINEAR -> 0
-                        FxColorEncoding.SRGB -> 1
-                        FxColorEncoding.UNKNOWN -> 2
-                    },
-                ))
+                val sim = phosphorLightning
+                if (sim != null) {
+                    sim.render(frame, inputs, output, parameters)
+                } else {
+                    val bands = frame.audio?.bands.orEmpty()
+                    fun bandGroup(start: Int) = FloatArray(4) { index -> bands.getOrNull(start + index) ?: 0f }
+                    val hasBands = bands.isNotEmpty()
+                    val time = (frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f
+                    val seedBits = frame.randomSeed xor (frame.randomSeed ushr 32)
+                    val seed = (seedBits and 0xffffL) / 65535f
+                    passes.draw(LightningSpectrumShader.LIGHTNING_SPECTRUM, output, emptyList(), mapOf(
+                        "uBands0" to bandGroup(0),
+                        "uBands1" to bandGroup(4),
+                        "uBands2" to bandGroup(8),
+                        "uBands3" to bandGroup(12),
+                        "uBandCount" to minOf(16, bands.size),
+                        "uAudioPresent" to if (hasBands) 1 else 0,
+                        "uTime" to time,
+                        "uSeed" to seed,
+                        "uGain" to parameters.float("gain"),
+                        "uMaxHeight" to parameters.float("maxHeight"),
+                        "uWidthScale" to parameters.float("widthScale"),
+                        "uGlow" to parameters.float("glow"),
+                        "uIdleHeight" to parameters.float("idleHeight"),
+                        "uAnimationSpeed" to parameters.float("animationSpeed"),
+                        "uBranchCount" to parameters.int("branchCount"),
+                        "uPaletteCount" to (frame.channels.values["fx.palette.count"]?.toInt()?.coerceIn(1, 8) ?: 1),
+                        "uPalette0" to framePalette(frame.channels.values, 0),
+                        "uPalette1" to framePalette(frame.channels.values, 1),
+                        "uPalette2" to framePalette(frame.channels.values, 2),
+                        "uPalette3" to framePalette(frame.channels.values, 3),
+                        "uPalette4" to framePalette(frame.channels.values, 4),
+                        "uPalette5" to framePalette(frame.channels.values, 5),
+                        "uPalette6" to framePalette(frame.channels.values, 6),
+                        "uPalette7" to framePalette(frame.channels.values, 7),
+                        "uOutputAlphaMode" to when (output.alphaMode) {
+                            FxAlphaMode.OPAQUE -> 0
+                            FxAlphaMode.STRAIGHT -> 1
+                            FxAlphaMode.PREMULTIPLIED -> 2
+                        },
+                        "uOutputColorEncoding" to when (output.colorEncoding) {
+                            FxColorEncoding.LINEAR -> 0
+                            FxColorEncoding.SRGB -> 1
+                            FxColorEncoding.UNKNOWN -> 2
+                        },
+                    ))
+                }
             }
             "composite:blend" -> {
                 val p = parameters
@@ -224,6 +232,7 @@ internal class BuiltinRuntime(
 
     override fun reset(reason: FxDiscontinuity) {
         heat?.reset(reason)
+        phosphorLightning?.reset(reason)
         rotozoomEventCursor.reset()
         rotozoomEventTimestampNanos = -1L
         rotozoomEventStrength = 0f
@@ -236,7 +245,10 @@ internal class BuiltinRuntime(
             waterTimeSeconds = 0f
         }
     }
-    override fun close() { heat?.close() }
+    override fun close() {
+        heat?.close()
+        phosphorLightning?.close()
+    }
 }
 
 private class HeatSimulation(
