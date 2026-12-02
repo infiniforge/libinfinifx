@@ -87,3 +87,12 @@ Its descriptor parameters are `gain` (default 2.6, range 0–5), `maxHeight`
 ranges are normalized output fractions except gain and glow. Animation is
 clock-driven and reproducible for matching timestamps, seed, metadata, and
 backend within normal GPU precision limits.
+
+## Stereo input and presentation
+
+See [stereoscopic images](stereoscopic-images.md) for the separate public
+conversion/capture APIs, accelerometer controller, emulator-mode detection,
+resource ownership and depth-estimation limits. These APIs can feed the ordinary
+effect graph through an app-owned texture. Existing graph/preset schemas remain
+compatible. Stereo rendering preserves texture units 0–2 as well as the common
+GL state documented above.

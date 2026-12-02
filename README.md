@@ -6,7 +6,7 @@ A standalone Android library for composable GLES 3.0 image effects, simulation f
 
 The repository contains a portable Kotlin API/graph validator and a GLES 3.0 Android backend. Built-ins include pass-through, CRT, LCD, album-art rotozoom, kaleidoscope, procedural water refraction, a private heat-field simulation with heat ripple and fire rendering, a full-width lightning-spectrum generator, a host-text scroller generator, and alpha/additive layer composition. Nine JSON examples and a runnable Android sample are included.
 
-The prior effect/geometry update passed portable tests, Android AAR/sample assembly, and glslang checks for rotozoom, kaleidoscope, and graph geometry. The current text-scroller/catalog addition passes fx-core compilation, GLES AAR assembly, and sample APK assembly. Its shader source has not received a separate glslang check, and the Infinimedia host adapter is a separate checkout. GPU-driver compilation, visual correctness, device lifecycle, and performance are **not verified on device**. See [roadmap](docs/roadmap.md) and [build evidence](docs/builds-and-testing.md).
+The prior effect/geometry update passed portable tests, Android AAR/sample assembly, and glslang checks for rotozoom, kaleidoscope, and graph geometry. The current text-scroller/catalog addition passes fx-core compilation, GLES AAR assembly, and sample APK assembly. Its shader source has not received a separate glslang check, and the Infinimedia host adapter is a separate checkout. Visual correctness, device lifecycle, and performance of the effect graphs are **not verified on device**. Stereo conversion has separate headless GPU/API evidence below. See [roadmap](docs/roadmap.md) and [build evidence](docs/builds-and-testing.md).
 
 ## Standalone build
 
@@ -101,3 +101,13 @@ bands are missing, and produces a transparent premultiplied layer. Hosts can
 adjust gain, height, spacing, glow, and idle baseline through graph parameters.
 Use the `lightning-spectrum` preset directly or alpha-blend its output over an
 image. Shader-driver and device visual acceptance still need a GLES device.
+
+## Stereoscopic images
+
+The public `GlesStereoRenderer` converts separate eyes, parallel/cross-eye pairs,
+anaglyphs and Cardboard-order images, with flat single-eye output and GPU depth-
+based viewpoint interpolation. `FxStereoTiltController` maps phone tilt to the
+viewpoint; hosts own sensor registration. Emulator metadata detection and safe
+alternating-eye capture support the first Virtual Boy, 3DS, SMS and NES use cases.
+See [stereo APIs, limits and examples](docs/stereoscopic-images.md). The sample's
+Stereo button demonstrates all modes without external files.

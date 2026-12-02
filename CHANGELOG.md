@@ -23,3 +23,13 @@
 - Added a repeatable glslangValidator helper for built-in shader source syntax checks.
 - Six portable JVM tests and Android preset-codec tests pass; Android AAR/sample build passes with SDK 36 configured; all nine shader stages pass glslang syntax validation.
 - Real-device shader/runtime, visual correctness, and performance acceptance remain unverified.
+
+## Unreleased — stereo image pipeline
+
+- Add separate-eye, side-by-side/cross-eye, anaglyph and configurable Cardboard
+  conversion with flattened single-eye output.
+- Add bounded GPU disparity estimation, intermediate-view synthesis and a portable
+  accelerometer/gravity tilt controller.
+- Add metadata-based emulator mode detection, 3DS eye-region handling and safe
+  alternating-eye GPU capture for shutter-based sources.
+- Add a standalone stereo sample, portable tests and real GLES pixel/API probes.

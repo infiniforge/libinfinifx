@@ -56,6 +56,10 @@ class FxDemoActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> renderer.syntheticAudio = checked }
         }
         controls.addView(audio)
+        controls.addView(android.widget.Button(this).apply {
+            text = "Stereo…"
+            setOnClickListener { startActivity(android.content.Intent(this@FxDemoActivity, StereoDemoActivity::class.java)) }
+        })
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(controls)
         root.addView(surface, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))

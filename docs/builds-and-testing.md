@@ -76,3 +76,44 @@ On a GLES 3 emulator/device, build the sample and test:
 8. Record device model, Android, GLES/GLSL versions, output size, graph, observed frame times/FPS, and thermal conditions. No performance target is claimed until measured.
 
 The configured CI workflow compiles JVM tests and Android modules on a hosted Android SDK runner. CI cannot establish GPU visual/device acceptance.
+
+## Stereo pipeline (2026-12-02)
+
+- PASS: `./build.sh --max-workers=1 --console=plain` with SDK36/Termux aapt2
+  overrides — 19 portable tests, 3 GLES-module JVM tests, AAR and debug sample APK.
+- PASS: `:fx-gles:lintDebug :sample:lintDebug` — no lint errors.
+- PASS: `python3 scripts/validate-shaders.py` — 16 stages, including the four
+  stereo stages.
+- PASS on Android17, Mali-G715 MC7, GLES3.2: `python3 scripts/test-stereo-gles.py`.
+  It compiles/links the shipped stereo shaders on the real driver and checks
+  packing/unpacking, anaglyph masks, seam clamping, crop/orientation, lens round
+  trip, signed bidirectional disparity, synthesized viewpoints, alpha and borders.
+- PASS on the same device: `./scripts/test-stereo-android.sh`. This runs the
+  actual Kotlin API from the debug sample APK with Android's `app_process`, without
+  installation/ADB. It checks conversions, source/output alias rejection, versioned
+  caches, viewport boundaries, immutable shutter snapshots from a reused core
+  texture, dropped/duplicate frames, resource reuse and GL state restoration on
+  texture units0–2. The helper uses a temporary read-only APK copy because Android
+  rejects writable DEX containers.
+- The real API test exposed an existing raw-string shader-header issue: Mali
+  requires `#version` on the first physical line. Shader submission now normalizes
+  leading/trailing whitespace, matching the syntax checker. The corrected API
+  probe passed.
+
+Portable tests also cover all supported emulator hint paths, 3DS top/bottom versus
+stereo distinction, nonzero VB padding, incomplete crops, unsupported core modes,
+shutter phase/order/drop handling, elapsed-time tilt filtering, recentering,
+invalid/stale events, rotation, lens round trips and resource/parameter limits.
+
+The pbuffer probes establish GPU/API behavior for generated fixtures. The sample
+Activity's physical tilt interaction, optical viewer calibration, real game
+visuals, emulator-host integration, context recreation and sustained performance
+remain unverified. No claim of complete 3D scene reconstruction is made.
+
+Optional test prerequisites: Python3, and `glslangValidator` for syntax checking;
+`test-stereo-gles.py` also needs a working EGL/GLES3 implementation. It defaults
+to Android's system EGL loader when present; elsewhere set `INFINIFX_EGL_LIBRARY`
+to an EGL loader (Mesa software rendering is suitable).
+`test-stereo-android.sh` requires Android's `app_process` and the built debug APK;
+`INFINIFX_APP_PROCESS` can override its path. These optional GPU tests do not
+change the standalone build requirements.

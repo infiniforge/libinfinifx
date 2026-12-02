@@ -1,8 +1,9 @@
 # Documentation index
 
-Current maturity: source implementation includes pass-through, compositing, CRT/LCD, water/heat, fire, rotozoom, kaleidoscope, a host-text scroller, and the full-width audio lightning-spectrum generator. Built-in filters and generators are discoverable through fx-core. The current source compiles and assembles the GLES AAR and sample APK; the lightning-spectrum shader still needs source-level syntax and device visual acceptance. GPU-driver shader validation, device lifecycle, and performance need device acceptance.
+Current maturity: source implementation includes pass-through, compositing, CRT/LCD, water/heat, fire, rotozoom, kaleidoscope, a host-text scroller, and the full-width audio lightning-spectrum generator. Built-in filters and generators are discoverable through fx-core. The current source compiles and assembles the GLES AAR and sample APK; the lightning-spectrum shader still needs source-level syntax and device visual acceptance. The graph effects still need device acceptance; separate stereo GPU/API evidence is recorded in builds and testing.
 
 - [Architecture](architecture.md) — modules, graph execution, state ownership, and design limits.
+- [Stereoscopic images](stereoscopic-images.md) — stereo conversion, tilt viewing, emulator detection and frame capture.
 - [API](api.md) — implemented Kotlin classes, ownership, thread rules, examples, and errors.
 - [Rendering](rendering.md) — GLES requirements, targets, formats, sampling, alpha/color, and context lifecycle.
 - [Effects](effects.md) — implemented descriptors, defaults, ranges, and limitations.

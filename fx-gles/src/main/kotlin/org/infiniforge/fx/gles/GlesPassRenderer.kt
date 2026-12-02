@@ -123,7 +123,7 @@ internal class GlesPassRenderer {
         textures: List<FxTexture>,
         uniforms: Map<String, Any> = emptyMap(),
     ) {
-        require(textures.size <= 2) { "Built-in passes accept at most two texture inputs" }
+        require(textures.size <= 3) { "Built-in passes accept at most three texture inputs" }
         if (target.attachedTextureName != null && textures.any { it.name == target.attachedTextureName }) {
             error("FX pass would sample from the texture attached to its output framebuffer")
         }
@@ -249,7 +249,8 @@ internal class GlesPassRenderer {
     private fun compile(type: Int, source: String): Int {
         val shader = GLES30.glCreateShader(type)
         check(shader != 0) { "Unable to allocate GLES shader" }
-        GLES30.glShaderSource(shader, source)
+        // Drivers such as Mali require #version on the literal first line.
+        GLES30.glShaderSource(shader, source.trimIndent().trim())
         GLES30.glCompileShader(shader)
         val status = IntArray(1)
         GLES30.glGetShaderiv(shader, GLES30.GL_COMPILE_STATUS, status, 0)
@@ -287,7 +288,7 @@ internal class GlesStateSnapshot {
     private val scissorBox = IntArray(4).also { GLES30.glGetIntegerv(GLES30.GL_SCISSOR_BOX, it, 0) }
     private val program = getInt(GLES30.GL_CURRENT_PROGRAM)
     private val activeTexture = getInt(GLES30.GL_ACTIVE_TEXTURE)
-    private val textureBindings = IntArray(2)
+    private val textureBindings = IntArray(3)
     private val blend = GLES30.glIsEnabled(GLES30.GL_BLEND)
     private val depth = GLES30.glIsEnabled(GLES30.GL_DEPTH_TEST)
     private val cull = GLES30.glIsEnabled(GLES30.GL_CULL_FACE)
@@ -297,7 +298,7 @@ internal class GlesStateSnapshot {
     private val clearColor = FloatArray(4).also { GLES30.glGetFloatv(GLES30.GL_COLOR_CLEAR_VALUE, it, 0) }
 
     init {
-        for (unit in 0..1) {
+        for (unit in 0..2) {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
             textureBindings[unit] = getInt(GLES30.GL_TEXTURE_BINDING_2D)
         }
@@ -316,7 +317,7 @@ internal class GlesStateSnapshot {
         GLES30.glViewport(viewport[0], viewport[1], viewport[2], viewport[3])
         GLES30.glScissor(scissorBox[0], scissorBox[1], scissorBox[2], scissorBox[3])
         GLES30.glUseProgram(program)
-        for (unit in 0..1) {
+        for (unit in 0..2) {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureBindings[unit])
         }

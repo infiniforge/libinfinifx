@@ -48,3 +48,12 @@ Frame geometry carries source crop/orientation and destination placement. The en
 ## Deliberate omissions
 
 There is no general visual-programming editor, user GLSL, shader hot reload, shared mutable simulation, temporal CRT phosphor or LCD ghost history, arbitrary layer stacks beyond explicit graph nodes, GPU timestamp query API, export/readback pipeline, or GLES2/Vulkan/AGSL backend. An Infinimedia artwork/static-image host adapter now consumes the public API; other application integrations remain separate and require runtime acceptance.
+
+## Stereo input and presentation
+
+See [stereoscopic images](stereoscopic-images.md) for the separate public
+conversion/capture APIs, accelerometer controller, emulator-mode detection,
+resource ownership and depth-estimation limits. These APIs can feed the ordinary
+effect graph through an app-owned texture. Existing graph/preset schemas remain
+compatible. Stereo rendering preserves texture units 0–2 as well as the common
+GL state documented above.

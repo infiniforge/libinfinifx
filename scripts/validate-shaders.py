@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "fx-gles/src/main/kotlin/org/infiniforge/fx/gles/FxShaders.kt"
-EXPECTED = {"VERTEX", "COPY", "CRT", "LCD", "ROTOZOOM", "KALEIDOSCOPE", "WATER", "HEAT_STEP", "HEAT_RIPPLE", "FIRE", "BLEND", "LIGHTNING_SPECTRUM"}
+EXPECTED = {"VERTEX", "COPY", "CRT", "LCD", "ROTOZOOM", "KALEIDOSCOPE", "WATER", "HEAT_STEP", "HEAT_RIPPLE", "FIRE", "BLEND", "LIGHTNING_SPECTRUM", "STEREO_NORMALIZE", "STEREO_OUTPUT", "STEREO_DISPARITY", "STEREO_VIEWPOINT"}
 
 
 def main() -> int:
@@ -21,6 +21,7 @@ def main() -> int:
         return 2
     source = SOURCE.read_text(encoding="utf-8")
     shader_sources = [source, (ROOT / "fx-gles/src/main/kotlin/org/infiniforge/fx/gles/LightningSpectrumShader.kt").read_text(encoding="utf-8")]
+    shader_sources.append((ROOT / "fx-gles/src/main/kotlin/org/infiniforge/fx/gles/StereoShaders.kt").read_text(encoding="utf-8"))
     shaders = {name: code for text in shader_sources for name, code in re.findall(r'const val (\w+) = """\n(.*?)\n    """', text, re.S)}
     missing = EXPECTED - shaders.keys()
     if missing:

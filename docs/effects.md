@@ -19,3 +19,12 @@ Descriptors are available from `BuiltinFx.descriptors`/`byId`; `BuiltinFx.availa
 Each descriptor lists audio interests, history requirement, capability, predictable passes and deterministic-input flag. Water/time-based outputs are deterministic for the same delta sequence and parameters. Heat/fire additionally depend on private simulation state, seed, and the same timestamp/metadata sequence. Floating-point results may differ across GPUs.
 
 Registered filter presets also include album-art-rotozoom and kaleidoscope; the `lightning-spectrum` preset exposes the audio-band generator as a standalone transparent layer. The 1970s/1980s/1990s, aperture-grille, shadow-mask, generic LCD and DMG styles can be expressed by data parameters; presets are stylistic, not hardware-fidelity claims. More detailed mask layouts, CRT/LCD persistence, bloom and other filters remain planned.
+
+## Stereo input and presentation
+
+See [stereoscopic images](stereoscopic-images.md) for the separate public
+conversion/capture APIs, accelerometer controller, emulator-mode detection,
+resource ownership and depth-estimation limits. These APIs can feed the ordinary
+effect graph through an app-owned texture. Existing graph/preset schemas remain
+compatible. Stereo rendering preserves texture units 0–2 as well as the common
+GL state documented above.

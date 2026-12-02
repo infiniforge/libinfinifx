@@ -6,7 +6,7 @@ The backend requires a current OpenGL ES 3.0+ context (Android API 26+). GlesCap
 
 The host owns its EGL context, source texture, output framebuffer, and any Surface/SurfaceTexture. The engine owns cached shader programs, pooled intermediate RGBA8 textures/FBOs, and per-node heat field targets until close or context loss. Source textures must use texture name greater than zero and remain alive during render. Output FBO name zero is valid. The attached texture name is optional but recommended for alias detection.
 
-Each pass binds an internal framebuffer or caller target, sets a viewport, uses cached shader programs, and draws three vertices via gl_VertexID. The engine wraps render, resize, and history-reset operations in a state guard that restores separate draw/read framebuffer bindings, viewport, scissor box, current program, active texture and unit-0/unit-1 2D bindings, blend/depth/cull/scissor/dither enables, color write mask, and clear color. Disabled generator clears are clipped to the declared target viewport. Source min/mag filters are changed temporarily to match FxTexture.sampling, then restored. Vertex buffers and VAOs are not used. A pre-existing GL error may be reported at the end of a draw because GLES error flags are context-global.
+Each pass binds an internal framebuffer or caller target, sets a viewport, uses cached shader programs, and draws three vertices via gl_VertexID. The engine wraps render, resize, and history-reset operations in a state guard that restores separate draw/read framebuffer bindings, viewport, scissor box, current program, active texture and unit-0/unit-1/unit-2 2D bindings, blend/depth/cull/scissor/dither enables, color write mask, and clear color. Disabled generator clears are clipped to the declared target viewport. Source min/mag filters are changed temporarily to match FxTexture.sampling, then restored. Vertex buffers and VAOs are not used. A pre-existing GL error may be reported at the end of a draw because GLES error flags are context-global.
 
 The pass pool reuses matching dimensions, releases textures after the final graph consumer, trims free targets on resize, and enforces a default 128 MiB budget across temporary and retained heat surfaces. Requested dimensions are checked against the queried maximum. Budget exhaustion, incomplete framebuffer, and shader compile/link failures return a render failure with an actionable message. GlesFxDiagnostics reports allocated RGBA8 texture bytes, shader-program count, GL/GLSL versions, and max texture size. GPU timestamps and per-pass timing are not implemented.
 
@@ -36,3 +36,12 @@ Surface lifecycle remains app-owned. Do not call rendering from an audio callbac
 ## Graph source geometry
 
 For effect graphs, the executor copies the input once into a pooled RGBA8 target at destination dimensions, clearing the surrounding area and placing the source inside `FxGeometry.displayRect` after applying its crop and orientation. Sequential effects and branches therefore share a stable destination-sized canvas without stretching a non-matching source aspect ratio at intermediate passes. A source-only pass-through bypass skips this normalization and draws directly into the requested display rectangle. The source dimensions in frame metadata remain the original logical raster for CRT/LCD sampling.
+
+## Stereo input and presentation
+
+See [stereoscopic images](stereoscopic-images.md) for the separate public
+conversion/capture APIs, accelerometer controller, emulator-mode detection,
+resource ownership and depth-estimation limits. These APIs can feed the ordinary
+effect graph through an app-owned texture. Existing graph/preset schemas remain
+compatible. Stereo rendering preserves texture units 0–2 as well as the common
+GL state documented above.
