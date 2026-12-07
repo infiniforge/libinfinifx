@@ -134,13 +134,13 @@ internal object FxShaders {
             if (uMask == 2) {
                 vec2 dotPosition = (local - vec2(0.5)) / vec2(0.5, 0.44);
                 float dotRadius = length(dotPosition);
-                float dotAa = max(fwidth(dotRadius), 0.0001);
-                float dotFill = 1.0 - smoothstep(0.72 - dotAa, 1.08 + dotAa, dotRadius);
+                float dotAa = clamp(fwidth(dotRadius), 0.0001, 0.18);
+                float dotFill = 1.0 - smoothstep(0.9 - dotAa, 0.9 + dotAa, dotRadius);
                 phosphor = mix(vec3(0.22), phosphor, dotFill);
             } else if (uMask == 3) {
                 float slotEdge = abs(local.y - 0.5);
-                float slotAa = max(fwidth(slotEdge), 0.0001);
-                float slotFill = 1.0 - smoothstep(0.34 - slotAa, 0.5 + slotAa, slotEdge);
+                float slotAa = clamp(fwidth(slotEdge), 0.0001, 0.08);
+                float slotFill = 1.0 - smoothstep(0.42 - slotAa, 0.42 + slotAa, slotEdge);
                 phosphor *= mix(0.52, 1.0, slotFill);
             }
             if (uMask == 0) phosphor = vec3(1.0);
