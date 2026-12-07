@@ -95,28 +95,52 @@ internal object FxShaders {
         uniform int uOutputAlphaMode;
         uniform int uOutputColorEncoding;
         out vec4 fragColor;
+        float periodicBandIntegral(float coordinate, float phase, float bandWidth, float period) {
+            float cycle = floor((coordinate - phase) / period);
+            float local = coordinate - phase - cycle * period;
+            return cycle * bandWidth + clamp(local, 0.0, bandWidth);
+        }
+        float periodicBandCoverage(float coordinate, float phase, float bandWidth, float period, float footprint) {
+            float width = max(footprint, 0.0001);
+            float left = coordinate - width * 0.5;
+            float right = coordinate + width * 0.5;
+            float covered = periodicBandIntegral(right, phase, bandWidth, period)
+                          - periodicBandIntegral(left, phase, bandWidth, period);
+            return clamp(covered / width, 0.0, 1.0);
+        }
         void main() {
             vec4 src = fxToLinearPremul(texture(uInput, fxMapUv(vUv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
-            vec2 pixel = floor(vUv * uOutputSize);
+            vec2 pixel = vUv * uOutputSize;
             vec2 axes = uOrientation == 0 ? pixel : pixel.yx;
             float pitch = max(uMaskPitch, 1.0);
-            vec2 cell = floor(axes / pitch);
-            vec2 local = fract(axes / pitch);
-            float triad = mod(cell.x, 3.0);
-            if (uMask == 2) triad = mod(triad + mod(cell.y, 2.0), 3.0);
-            if (uMask == 3) triad = mod(triad + mod(floor(cell.y / 2.0), 2.0), 3.0);
+            vec2 maskCoord = axes / pitch;
+            vec2 cell = floor(maskCoord);
+            vec2 local = fract(maskCoord);
 
-            vec3 phosphor = vec3(0.35);
-            if (triad < 0.5) phosphor.r = 1.0;
-            else if (triad < 1.5) phosphor.g = 1.0;
-            else phosphor.b = 1.0;
+            float rowOffset = 0.0;
+            if (uMask == 2) rowOffset = mod(cell.y, 2.0);
+            if (uMask == 3) rowOffset = mod(floor(cell.y / 2.0), 2.0);
+            float redPhase = mod(3.0 - rowOffset, 3.0);
+            float greenPhase = mod(1.0 - rowOffset + 3.0, 3.0);
+            float bluePhase = mod(2.0 - rowOffset + 3.0, 3.0);
+            float maskFootprint = fwidth(maskCoord.x);
+            vec3 phosphorCoverage = vec3(
+                periodicBandCoverage(maskCoord.x, redPhase, 1.0, 3.0, maskFootprint),
+                periodicBandCoverage(maskCoord.x, greenPhase, 1.0, 3.0, maskFootprint),
+                periodicBandCoverage(maskCoord.x, bluePhase, 1.0, 3.0, maskFootprint)
+            );
+            vec3 phosphor = vec3(0.35) + phosphorCoverage * 0.65;
 
             if (uMask == 2) {
                 vec2 dotPosition = (local - vec2(0.5)) / vec2(0.5, 0.44);
-                float dotFill = 1.0 - smoothstep(0.72, 1.08, length(dotPosition));
+                float dotRadius = length(dotPosition);
+                float dotAa = max(fwidth(dotRadius), 0.0001);
+                float dotFill = 1.0 - smoothstep(0.72 - dotAa, 1.08 + dotAa, dotRadius);
                 phosphor = mix(vec3(0.22), phosphor, dotFill);
             } else if (uMask == 3) {
-                float slotFill = 1.0 - smoothstep(0.34, 0.5, abs(local.y - 0.5));
+                float slotEdge = abs(local.y - 0.5);
+                float slotAa = max(fwidth(slotEdge), 0.0001);
+                float slotFill = 1.0 - smoothstep(0.34 - slotAa, 0.5 + slotAa, slotEdge);
                 phosphor *= mix(0.52, 1.0, slotFill);
             }
             if (uMask == 0) phosphor = vec3(1.0);

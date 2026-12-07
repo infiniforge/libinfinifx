@@ -20,7 +20,7 @@ object BuiltinFx {
         ),
         FxEffectDescriptor(
             id = "display:crt", version = 2, title = "CRT phosphor mask",
-            description = "Applies an output-pixel RGB phosphor mask to the connected image, independent of its source resolution.",
+            description = "Applies an anti-aliased output-pixel RGB phosphor mask to the connected image, independent of its source resolution.",
             category = FxEffectCategory.DISPLAY, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
             parameters = listOf(
                 e("mask", "shadow_mask", listOf("none", "aperture_grille", "shadow_mask", "slot_mask"), "RGB phosphor mask family."),
