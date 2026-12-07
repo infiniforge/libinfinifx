@@ -46,6 +46,10 @@
           "pixelGap": {
             "type": "float",
             "value": 0.04
+          },
+          "pixelGapTone": {
+            "type": "enum",
+            "value": "lightest"
           }
         }
       }

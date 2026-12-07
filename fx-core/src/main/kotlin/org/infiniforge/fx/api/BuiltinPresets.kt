@@ -24,6 +24,7 @@ object BuiltinPresets {
             "grayscaleTint" to FxParameterValue.VectorValue(listOf(.32f, .72f, .35f)),
             "subpixelLayout" to FxParameterValue.EnumValue("none"),
             "pixelGap" to FxParameterValue.FloatValue(.04f),
+            "pixelGapTone" to FxParameterValue.EnumValue("lightest"),
         ))),
         FxPreset("water-over-image", "Autonomous calm-to-choppy procedural water refraction.", chain("water-over-image", "distort:water-refraction")),
         FxPreset("heat-haze", "Private evolving heat field refracts the input image.", chain("heat-haze", "distort:heat-ripple")),

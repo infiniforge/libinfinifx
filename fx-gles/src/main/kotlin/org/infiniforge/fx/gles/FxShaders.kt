@@ -138,6 +138,7 @@ internal object FxShaders {
         uniform int uColorBits;
         uniform int uSubpixelLayout;
         uniform float uPixelGap;
+        uniform int uPixelGapTone;
         uniform int uAlphaMode0;
         uniform int uColorEncoding0;
         uniform vec4 uUvRect0;
@@ -157,10 +158,23 @@ internal object FxShaders {
                 quantizeSrgb(encoded.b, bits)
             ));
         }
+        float periodicBandIntegral(float coordinate, float phase, float bandWidth, float period) {
+            float cycle = floor((coordinate - phase) / period);
+            float local = coordinate - phase - cycle * period;
+            return cycle * bandWidth + clamp(local, 0.0, bandWidth);
+        }
+        float periodicBandCoverage(float coordinate, float phase, float bandWidth, float period, float footprint) {
+            float width = max(footprint, 0.0001);
+            float left = coordinate - width * 0.5;
+            float right = coordinate + width * 0.5;
+            float covered = periodicBandIntegral(right, phase, bandWidth, period)
+                          - periodicBandIntegral(left, phase, bandWidth, period);
+            return clamp(covered / width, 0.0, 1.0);
+        }
         void main() {
             vec2 logicalSize = min(max(uLogicalSize, vec2(1.0)), max(uOutputSize, vec2(1.0)));
-            vec2 cell = floor(vUv * logicalSize);
-            vec2 local = fract(vUv * logicalSize);
+            vec2 logicalCoord = vUv * logicalSize;
+            vec2 cell = floor(logicalCoord);
             vec2 sampleUv = (cell + vec2(0.5)) / logicalSize;
             vec4 src = fxToLinearPremul(texture(uInput, fxMapUv(sampleUv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
             float alpha = src.a;
@@ -176,23 +190,36 @@ internal object FxShaders {
                 color = quantizeColor(straight, uColorBits);
             }
 
-            float pixelFill = step(uPixelGap * 0.5, local.x) * step(local.x, 1.0 - uPixelGap * 0.5)
-                            * step(uPixelGap * 0.5, local.y) * step(local.y, 1.0 - uPixelGap * 0.5);
+            float gap = clamp(uPixelGap, 0.0, 0.4);
+            vec3 gapColor = uPixelGapTone == 1
+                ? (uMode == 0 ? clamp(uGrayscaleTint, vec3(0.0), vec3(1.0)) : vec3(1.0))
+                : vec3(0.0);
+            float activePixelWidth = 1.0 - gap;
+            float pixelFillX = periodicBandCoverage(
+                logicalCoord.x, gap * 0.5, activePixelWidth, 1.0, fwidth(logicalCoord.x));
+            float pixelFillY = periodicBandCoverage(
+                logicalCoord.y, gap * 0.5, activePixelWidth, 1.0, fwidth(logicalCoord.y));
+            float pixelFill = pixelFillX * pixelFillY;
+
             if (uSubpixelLayout != 0) {
                 bool vertical = uSubpixelLayout == 1 || uSubpixelLayout == 2;
-                float along = vertical ? local.x : local.y;
-                float position = along * 3.0;
-                float inSubpixel = fract(position);
-                int subpixel = int(floor(position));
-                if (uSubpixelLayout == 2 || uSubpixelLayout == 4) subpixel = 2 - subpixel;
-                vec3 mask = vec3(0.0);
-                if (subpixel == 0) mask.r = 1.0;
-                else if (subpixel == 1) mask.g = 1.0;
-                else mask.b = 1.0;
-                float subpixelFill = step(uPixelGap * 0.15, inSubpixel) * step(inSubpixel, 1.0 - uPixelGap * 0.15);
-                color *= mask * subpixelFill;
+                float position = (vertical ? logicalCoord.x : logicalCoord.y) * 3.0;
+                float footprint = fwidth(position);
+                float subpixelGap = gap * 0.15;
+                float subpixelWidth = 1.0 - subpixelGap;
+                bool reversed = uSubpixelLayout == 2 || uSubpixelLayout == 4;
+                float redPhase = reversed ? 2.0 : 0.0;
+                float greenPhase = 1.0;
+                float bluePhase = reversed ? 0.0 : 2.0;
+                vec3 subpixelCoverage = vec3(
+                    periodicBandCoverage(position, redPhase + subpixelGap * 0.5, subpixelWidth, 3.0, footprint),
+                    periodicBandCoverage(position, greenPhase + subpixelGap * 0.5, subpixelWidth, 3.0, footprint),
+                    periodicBandCoverage(position, bluePhase + subpixelGap * 0.5, subpixelWidth, 3.0, footprint)
+                );
+                float coveredSubpixel = clamp(dot(subpixelCoverage, vec3(1.0)), 0.0, 1.0);
+                color = color * subpixelCoverage + gapColor * (1.0 - coveredSubpixel);
             }
-            color *= pixelFill;
+            color = mix(gapColor, color, pixelFill);
             fragColor = fxFromLinearPremul(vec4(color * alpha, alpha), uOutputAlphaMode, uOutputColorEncoding);
         }
     """

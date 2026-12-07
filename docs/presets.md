@@ -20,7 +20,7 @@ Connections use from, to, and input; source is the reserved input node ID. Every
 
 - neutral-pass-through — source to output, no effect node.
 - crt-classic — source → output-space display:crt phosphor mask → output.
-- lcd-gameboy-dmg — source → display:lcd with a 160×144 logical grid and 2-bit green-tinted grayscale → output.
+- lcd-gameboy-dmg — source → display:lcd with a 160×144 logical grid, 2-bit green-tinted grayscale, antialiased pixel separators, and light panel-tint gaps → output.
 - water-over-image — source → distort:water-refraction → output.
 - heat-haze — source → distort:heat-ripple → output.
 - album-art-rotozoom — legacy preset name for source → generic distort:rotozoom → output; optional energy/onset-driven zoom and rotation.

@@ -15,7 +15,7 @@ EXTERNAL_OES is explicitly unsupported by built-ins. Copy into a regular 2D text
 
 ## API and package versioning
 
-Gradle package version is 0.1.0. Effect IDs are namespaced and each descriptor has a version. Graph/preset JSON schema version is 1. Unknown major schema versions fail decode; unknown effect/parameter IDs fail graph validation. No automatic migration API exists yet. Public model changes before 1.0 may be breaking and must update docs and tests. The CRT and LCD built-ins now use descriptor version 2 and their previous parameter names are no longer accepted; migrate saved node parameters to the v2 schemas or remove the overrides to use defaults. The JSON container remains schema version 1.
+Gradle package version is 0.1.0. Effect IDs are namespaced and each descriptor has a version. Graph/preset JSON schema version is 1. Unknown major schema versions fail decode; unknown effect/parameter IDs fail graph validation. No automatic migration API exists yet. Public model changes before 1.0 may be breaking and must update docs and tests. The CRT built-in uses descriptor version 2 and LCD uses version 3. LCD v3 adds anti-aliased separator coverage and the `pixelGapTone` enum; older saved nodes may omit it and receive the lightest panel-tint default. The JSON container remains schema version 1.
 
 Coordinates use normalized GL bottom-left space. Source orientation, content crop, sampling and destination viewport are explicit. Pixel aspect ratio is passed to the host; app-specific fit, emulator screen layout, and input mapping remain outside the engine.
 

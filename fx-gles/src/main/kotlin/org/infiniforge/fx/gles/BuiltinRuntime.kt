@@ -81,6 +81,7 @@ internal class BuiltinRuntime(
                     "uColorBits" to p.enum("colorBits").toInt(),
                     "uSubpixelLayout" to layout,
                     "uPixelGap" to p.float("pixelGap"),
+                    "uPixelGapTone" to if (p.enum("pixelGapTone") == "lightest") 1 else 0,
                 ))
             }
             "distort:rotozoom" -> {

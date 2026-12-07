@@ -30,8 +30,8 @@ object BuiltinFx {
             ),
         ),
         FxEffectDescriptor(
-            id = "display:lcd", version = 2, title = "LCD panel",
-            description = "Resamples the connected image to a configurable logical pixel grid, then quantizes grayscale or color and renders optional RGB subpixels.",
+            id = "display:lcd", version = 3, title = "LCD panel",
+            description = "Resamples the connected image to a configurable logical pixel grid, quantizes grayscale or color, and anti-aliases pixel and optional RGB subpixel gaps.",
             category = FxEffectCategory.DISPLAY, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
             parameters = listOf(
                 i("logicalWidth", 160, 1, 4096, "pixels", "Number of simulated LCD pixels across the output."),
@@ -41,7 +41,8 @@ object BuiltinFx {
                 e("colorBits", "8", listOf("1", "2", "4", "8"), "Bits per color channel; used in color mode."),
                 v("grayscaleTint", listOf(.32f, .72f, .35f), 0f, 1f, "Linear RGB tint multiplier for grayscale mode."),
                 e("subpixelLayout", "none", listOf("none", "rgb_vertical", "bgr_vertical", "rgb_horizontal", "bgr_horizontal"), "LCD subpixel order and direction within each logical pixel."),
-                f("pixelGap", .04f, 0f, .4f, description = "Dark border fraction between logical pixels and subpixels."),
+                f("pixelGap", .04f, 0f, .4f, description = "Separator width as a fraction of each logical pixel; edges are coverage anti-aliased."),
+                e("pixelGapTone", "lightest", listOf("darkest", "lightest"), "Separator fill: darkest for emissive/black-matrix gaps, or the panel's brightest backlight tint for filter-style displays."),
             ),
         ),
         FxEffectDescriptor(
