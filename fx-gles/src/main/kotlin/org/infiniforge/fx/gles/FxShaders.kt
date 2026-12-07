@@ -127,7 +127,7 @@ internal object FxShaders {
                 float dotColumnCoord = axes.x / pitch - rowOffset;
                 float dotColumn = floor(dotColumnCoord);
                 vec2 dotLocal = vec2(fract(dotColumnCoord), fract(rowCoord));
-                float dotColor = mod(dotColumn + 2.0 * row, 3.0);
+                float dotColor = mod(dotColumn + 2.0 * mod(row, 2.0), 3.0);
                 vec3 dotEmitter = vec3(0.0);
                 if (dotColor < 0.5) dotEmitter.r = 1.0;
                 else if (dotColor < 1.5) dotEmitter.g = 1.0;
@@ -137,7 +137,7 @@ internal object FxShaders {
                 float dotRadius = length(dotPosition);
                 float dotAa = clamp(fwidth(dotRadius), 0.0001, 0.18);
                 float dotFill = 1.0 - smoothstep(1.0 - dotAa, 1.0 + dotAa, dotRadius);
-                phosphor = mix(vec3(0.22), dotEmitter, dotFill);
+                phosphor = mix(vec3(0.04), dotEmitter, dotFill);
             } else {
                 float rowOffset = uMask == 3 ? mod(floor(cell.y / 2.0), 2.0) : 0.0;
                 float redPhase = mod(3.0 - rowOffset, 3.0);

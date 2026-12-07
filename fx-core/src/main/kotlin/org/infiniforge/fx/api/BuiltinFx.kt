@@ -25,7 +25,7 @@ object BuiltinFx {
             parameters = listOf(
                 e("mask", "shadow_mask", listOf("none", "aperture_grille", "shadow_mask", "slot_mask"), "Choose triangular RGB phosphor dots or a grille/slot stripe mask."),
                 e("orientation", "vertical", listOf("vertical", "horizontal"), "Direction of the RGB subpixel triads."),
-                f("maskStrength", .42f, 0f, 1f, description = "Darkening of inactive phosphors and mask gaps."),
+                f("maskStrength", .42f, 0f, 1f, description = "Mask blend; 1 applies full phosphor isolation and dark gaps."),
                 f("maskPitch", 1.5f, 1f, 16f, "output pixels", "Spacing of adjacent phosphors or stripes in output pixels."),
             ),
         ),
