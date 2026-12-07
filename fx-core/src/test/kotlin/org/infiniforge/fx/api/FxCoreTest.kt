@@ -23,8 +23,11 @@ class FxCoreTest {
         assertEquals(listOf("flame", "over"), plan.orderedNodes.map { it.id })
     }
 
-    @Test fun rejectsMissingInputsAndCycles() {
-        val missing = FxGraph("missing", listOf(FxNode("water", "distort:water-refraction")), emptyList(), "water")
+    @Test fun acceptsSourceFallbackAndRejectsMissingInputsAndCycles() {
+        val sourceFallback = FxGraph("source-fallback", listOf(FxNode("water", "distort:water-refraction")), emptyList(), "water")
+        assertEquals("water", FxGraphValidator.validate(sourceFallback, BuiltinFx.byId).orderedNodes.single().id)
+
+        val missing = FxGraph("missing", listOf(FxNode("blend", "composite:blend")), emptyList(), "blend")
         assertTrue(assertFailsWith<FxGraphValidationException> {
             FxGraphValidator.validate(missing, BuiltinFx.byId)
         }.diagnostics.any { it.code == "missing-input" })
