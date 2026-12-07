@@ -7,6 +7,7 @@
 - Anti-alias LCD pixel and subpixel separators with output-footprint coverage; add a configurable light panel-tint or dark separator tone.
 - Anti-alias CRT phosphor triads, shadow-mask dots, and slot-mask edges using output-fragment coverage.
 - Arrange dot-type shadow masks as staggered triangular RGB phosphors with dark matrix gaps, driving each dot from its matching input channel.
+- Render slot masks as rounded vertical RGB phosphors with staggered gaps and a stable RGB column order.
 - Keep rotozoom and the display filters generic in the shared library; update built-in presets and contracts for CRT v2 and LCD v3 display descriptors.
 
 - Add source fallback for unconnected built-in filter inputs and blend bases; explicit links continue to select the previous chain output.

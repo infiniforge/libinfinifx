@@ -139,25 +139,36 @@ internal object FxShaders {
                 float dotFill = 1.0 - smoothstep(1.0 - dotAa, 1.0 + dotAa, dotRadius);
                 phosphor = mix(vec3(0.04), dotEmitter, dotFill);
             } else {
-                float rowOffset = uMask == 3 ? mod(floor(cell.y / 2.0), 2.0) : 0.0;
-                float redPhase = mod(3.0 - rowOffset, 3.0);
-                float greenPhase = mod(1.0 - rowOffset + 3.0, 3.0);
-                float bluePhase = mod(2.0 - rowOffset + 3.0, 3.0);
                 float maskFootprint = fwidth(maskCoord.x);
                 vec3 phosphorCoverage = vec3(
-                    periodicBandCoverage(maskCoord.x, redPhase, 1.0, 3.0, maskFootprint),
-                    periodicBandCoverage(maskCoord.x, greenPhase, 1.0, 3.0, maskFootprint),
-                    periodicBandCoverage(maskCoord.x, bluePhase, 1.0, 3.0, maskFootprint)
+                    periodicBandCoverage(maskCoord.x, 0.0, 1.0, 3.0, maskFootprint),
+                    periodicBandCoverage(maskCoord.x, 1.0, 1.0, 3.0, maskFootprint),
+                    periodicBandCoverage(maskCoord.x, 2.0, 1.0, 3.0, maskFootprint)
                 );
-                phosphor = vec3(0.35) + phosphorCoverage * 0.65;
 
                 if (uMask == 3) {
-                    float slotEdge = abs(local.y - 0.5);
-                    float slotAa = clamp(fwidth(slotEdge), 0.0001, 0.08);
-                    float slotFill = 1.0 - smoothstep(0.42 - slotAa, 0.42 + slotAa, slotEdge);
-                    phosphor *= mix(0.52, 1.0, slotFill);
-                } else if (uMask == 0) {
-                    phosphor = vec3(1.0);
+                    // Slot phosphors keep a fixed RGB order and use tall, staggered apertures.
+                    const float slotPeriod = 2.4;
+                    float slotGroup = floor(cell.x / 3.0);
+                    float slotPhase = mod(slotGroup, 2.0) * 0.5;
+                    float slotY = axes.y / (pitch * slotPeriod) + slotPhase;
+                    float slotLocalY = fract(slotY);
+                    vec2 slotPosition = vec2(
+                        (local.x - 0.5) * pitch,
+                        (slotLocalY - 0.5) * pitch * slotPeriod
+                    );
+                    vec2 slotHalfSize = vec2(0.42 * pitch, 0.96 * pitch);
+                    float cornerRadius = 0.18 * pitch;
+                    vec2 cornerDistance = abs(slotPosition) - (slotHalfSize - vec2(cornerRadius));
+                    float slotDistance = length(max(cornerDistance, vec2(0.0)))
+                                       + min(max(cornerDistance.x, cornerDistance.y), 0.0)
+                                       - cornerRadius;
+                    float slotAa = clamp(fwidth(slotDistance), 0.0001, 0.5);
+                    float slotFill = 1.0 - smoothstep(-slotAa, slotAa, slotDistance);
+                    phosphor = mix(vec3(0.04), phosphorCoverage, slotFill);
+                } else {
+                    phosphor = vec3(0.35) + phosphorCoverage * 0.65;
+                    if (uMask == 0) phosphor = vec3(1.0);
                 }
             }
             phosphor = mix(vec3(1.0), phosphor, uMaskStrength);
