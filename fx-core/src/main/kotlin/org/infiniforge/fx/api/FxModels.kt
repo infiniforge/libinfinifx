@@ -177,7 +177,16 @@ data class FxParameterDescriptor(
     val minimum: Float? = null, val maximum: Float? = null, val units: String? = null,
     val description: String, val enumValues: List<String> = emptyList(),
 )
-data class FxInputPort(val name: String, val required: Boolean = true)
+/**
+ * A named input on an effect. When [fallbackToSource] is true, an unconnected port
+ * receives the host-provided frame source texture. An explicit graph connection
+ * always takes precedence.
+ */
+data class FxInputPort(
+    val name: String,
+    val required: Boolean = true,
+    val fallbackToSource: Boolean = false,
+)
 data class FxEffectDescriptor(
     val id: String, val version: Int, val title: String, val description: String,
     val category: FxEffectCategory, val inputPorts: List<FxInputPort>,

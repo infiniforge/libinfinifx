@@ -19,11 +19,11 @@ Connections use from, to, and input; source is the reserved input node ID. Every
 ## Built-in registry
 
 - neutral-pass-through — source to output, no effect node.
-- crt-classic — source → display:crt → output.
-- lcd-gameboy-dmg — source → display:lcd → output.
+- crt-classic — source → output-space display:crt phosphor mask → output.
+- lcd-gameboy-dmg — source → display:lcd with a 160×144 logical grid and 2-bit green-tinted grayscale → output.
 - water-over-image — source → distort:water-refraction → output.
 - heat-haze — source → distort:heat-ripple → output.
-- album-art-rotozoom — source → distort:rotozoom → output; optional energy/onset-driven zoom and rotation.
+- album-art-rotozoom — legacy preset name for source → generic distort:rotozoom → output; optional energy/onset-driven zoom and rotation.
 - kaleidoscope — source → distort:kaleidoscope → output.
 - audio-fire-overlay — source + generator:fire → composite:blend → output.
 - lightning-spectrum — optional `AudioFrameMetadata.bands` → full-width `generator:lightning-spectrum` → transparent output layer.

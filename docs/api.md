@@ -4,7 +4,7 @@ Package root: org.infiniforge.fx.api. The GLES backend is org.infiniforge.fx.gle
 
 ## Frame and texture contracts
 
-FxTexture(name, width, height, target, alphaMode, colorEncoding, sampling, uvRect, orientationDegrees) describes an existing nonzero texture name. The host owns creation/deletion and must keep it alive through render. Only TEXTURE_2D is accepted by the current backend. Frame geometry overrides the texture's uvRect/orientationDegrees for the primary source.
+FxTexture(name, width, height, target, alphaMode, colorEncoding, sampling, uvRect, orientationDegrees) describes an existing nonzero texture name. The host owns creation/deletion and must keep it alive through render. Only TEXTURE_2D is accepted by the current backend. Frame geometry overrides the texture's uvRect/orientationDegrees for the primary source. When a chain starts with a filter or an unconnected blend base, the host may supply a snapshot of the current screen here. Capture/copy that screen into a separate 2D texture; the library never samples the framebuffer it is writing.
 
 FxFrameInput(presentationTimeNanos, deltaTimeSeconds, frameIndex, geometry, sourceTexture, audio, channels, workingColorSpace, randomSeed, text) is one immutable-by-convention frame snapshot. The constructor rejects negative timestamps/frame indices, invalid delta, nonpositive dimensions, and source-size mismatch. presentationTimeNanos is a monotonic nanosecond render/presentation clock. Advance it when the host wants temporal effects to evolve, even when the image pixels are static. deltaTimeSeconds is bounded by each time-based effect; the water effect uses it for autonomous animation.
 
@@ -18,13 +18,33 @@ FxRenderTarget(framebufferName, width, height, attachedTextureName, alphaMode, c
 
 - FxEffectDescriptor: stable namespaced ID and descriptor version, title/description/category, input ports, metadata interests, history/capability/pass-count hints, determinism flag, and typed parameter schema.
 - FxNode: ID, effect ID, parameter overrides, and enabled flag.
-- FxConnection(fromNodeId, toNodeId, inputPort): source-to-port edge. The source node ID is source.
+- FxConnection(fromNodeId, toNodeId, inputPort): source-to-port edge. The source node ID is source. Explicit links take precedence; an unconnected port marked `fallbackToSource` receives the frame source texture. Built-in image/filter ports use this fallback, as does `composite:blend`'s `base` port.
 - FxGraph(name, nodes, connections, outputNodeId): DAG with bounded node/edge counts. Output must be a sink; every node must contribute to it.
-- FxParameterValue: FloatValue, IntValue, BoolValue, EnumValue, or VectorValue.
+- FxParameterValue: FloatValue, IntValue, BoolValue, EnumValue, or VectorValue. A vector default defines its component count; declared minimum/maximum bounds apply to each component.
 - FxPreset(name, description, graph, schemaVersion): preset schema version is not package version.
 - `BuiltinFx.descriptors` / `BuiltinFx.byId` expose all built-ins. `BuiltinFx.availableFilters` lists transformer/display effects, and `BuiltinFx.availableGenerators` lists generators; both derive from the central descriptor registry. `BuiltinPresets.all` exposes the preset registry.
 
 FxGraphValidator.validate(graph, descriptors) returns FxExecutionPlan or throws FxGraphValidationException with diagnostics. validateParameters(descriptor, values) fills omitted values from defaults and rejects unknown names, wrong types, non-finite values, or values outside declared ranges.
+
+A filter connected to another node processes that node's rendered output. If its `image` input has no link, it processes the host source texture instead. This lets a chain begin with a filter over the current screen; the host must provide that screen snapshot in `FxFrameInput.sourceTexture`. Generators produce their own visual output from frame data. To draw a generated visual over the previous chain or current screen, connect both to `composite:blend`; its unconnected `base` falls back to the host source.
+
+```kotlin
+val graph = FxGraph(
+    name = "screen-with-spectrum",
+    nodes = listOf(
+        FxNode("spectrum", "generator:lightning-spectrum"),
+        FxNode("blend", "composite:blend"),
+        FxNode("crt", "display:crt"),
+    ),
+    connections = listOf(
+        FxConnection("spectrum", "blend", "overlay"),
+        FxConnection("blend", "crt", "image"),
+    ),
+    outputNodeId = "crt",
+)
+```
+
+Here the blend uses the current screen as its base, places the spectrum over it, and passes that result to CRT. Graph links determine the order; node-list order does not.
 
 FxEventCursor accepts each monotonically increasing host event ID once and can be reset at a track/seek boundary. Built-in heat/fire nodes use an independent cursor per node.
 

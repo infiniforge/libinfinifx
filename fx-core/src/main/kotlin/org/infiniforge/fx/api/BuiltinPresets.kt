@@ -1,8 +1,8 @@
 package org.infiniforge.fx.api
 
 object BuiltinPresets {
-    private fun chain(name: String, effect: String): FxGraph = FxGraph(
-        name = name, nodes = listOf(FxNode("effect", effect)),
+    private fun chain(name: String, effect: String, parameters: Map<String, FxParameterValue> = emptyMap()): FxGraph = FxGraph(
+        name = name, nodes = listOf(FxNode("effect", effect, parameters)),
         connections = listOf(FxConnection(FxGraph.SOURCE_NODE_ID, "effect", "image")),
         outputNodeId = "effect",
     )
@@ -10,11 +10,24 @@ object BuiltinPresets {
     val all: Map<String, FxPreset> = listOf(
         FxPreset("neutral-pass-through", "Exact sampled copy with no effect nodes; source-only bypass.",
             FxGraph("neutral-pass-through", emptyList(), emptyList())),
-        FxPreset("crt-classic", "Stylized classic CRT scanlines and shadow mask.", chain("crt-classic", "display:crt")),
-        FxPreset("lcd-gameboy-dmg", "Four-shade green LCD remap over logical source pixels.", chain("lcd-gameboy-dmg", "display:lcd")),
+        FxPreset("crt-classic", "Stylized output-space CRT shadow mask.", chain("crt-classic", "display:crt", mapOf(
+            "mask" to FxParameterValue.EnumValue("shadow_mask"),
+            "orientation" to FxParameterValue.EnumValue("vertical"),
+            "maskStrength" to FxParameterValue.FloatValue(.42f),
+            "maskPitch" to FxParameterValue.FloatValue(1.5f),
+        ))),
+        FxPreset("lcd-gameboy-dmg", "2-bit green-tinted grayscale on a 160x144 logical LCD grid.", chain("lcd-gameboy-dmg", "display:lcd", mapOf(
+            "logicalWidth" to FxParameterValue.IntValue(160),
+            "logicalHeight" to FxParameterValue.IntValue(144),
+            "mode" to FxParameterValue.EnumValue("grayscale"),
+            "grayscaleBits" to FxParameterValue.EnumValue("2"),
+            "grayscaleTint" to FxParameterValue.VectorValue(listOf(.32f, .72f, .35f)),
+            "subpixelLayout" to FxParameterValue.EnumValue("none"),
+            "pixelGap" to FxParameterValue.FloatValue(.04f),
+        ))),
         FxPreset("water-over-image", "Autonomous calm-to-choppy procedural water refraction.", chain("water-over-image", "distort:water-refraction")),
         FxPreset("heat-haze", "Private evolving heat field refracts the input image.", chain("heat-haze", "distort:heat-ripple")),
-        FxPreset("album-art-rotozoom", "Animated rotation and zoom with optional audio metadata response.", chain("album-art-rotozoom", "distort:rotozoom")),
+        FxPreset("album-art-rotozoom", "Legacy preset name for generic image rotation and zoom with optional audio metadata response.", chain("album-art-rotozoom", "distort:rotozoom")),
         FxPreset("kaleidoscope", "Eight-sector reflected image kaleidoscope.", chain("kaleidoscope", "distort:kaleidoscope")),
         FxPreset(
             "lightning-spectrum", "Full-width colored lightning frequency bars driven by optional normalized audio bands.",

@@ -83,14 +83,11 @@ internal object FxShaders {
         precision highp float;
         in vec2 vUv;
         uniform sampler2D uInput;
-        uniform vec2 uSourceSize;
-        uniform float uScanline;
-        uniform float uBeamWidth;
+        uniform vec2 uOutputSize;
         uniform float uMaskStrength;
         uniform float uMaskPitch;
         uniform int uMask;
-        uniform float uCurvature;
-        uniform float uVignette;
+        uniform int uOrientation;
         uniform int uAlphaMode0;
         uniform int uColorEncoding0;
         uniform vec4 uUvRect0;
@@ -99,30 +96,32 @@ internal object FxShaders {
         uniform int uOutputColorEncoding;
         out vec4 fragColor;
         void main() {
-            vec2 centered = vUv * 2.0 - 1.0;
-            float r2 = dot(centered, centered);
-            vec2 uv = vUv + centered * r2 * uCurvature;
-            if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
-                fragColor = vec4(0.0);
-                return;
+            vec4 src = fxToLinearPremul(texture(uInput, fxMapUv(vUv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
+            vec2 pixel = floor(vUv * uOutputSize);
+            vec2 axes = uOrientation == 0 ? pixel : pixel.yx;
+            float pitch = max(uMaskPitch, 1.0);
+            vec2 cell = floor(axes / pitch);
+            vec2 local = fract(axes / pitch);
+            float triad = mod(cell.x, 3.0);
+            if (uMask == 2) triad = mod(triad + mod(cell.y, 2.0), 3.0);
+            if (uMask == 3) triad = mod(triad + mod(floor(cell.y / 2.0), 2.0), 3.0);
+
+            vec3 phosphor = vec3(0.35);
+            if (triad < 0.5) phosphor.r = 1.0;
+            else if (triad < 1.5) phosphor.g = 1.0;
+            else phosphor.b = 1.0;
+
+            if (uMask == 2) {
+                vec2 dotPosition = (local - vec2(0.5)) / vec2(0.5, 0.44);
+                float dotFill = 1.0 - smoothstep(0.72, 1.08, length(dotPosition));
+                phosphor = mix(vec3(0.22), phosphor, dotFill);
+            } else if (uMask == 3) {
+                float slotFill = 1.0 - smoothstep(0.34, 0.5, abs(local.y - 0.5));
+                phosphor *= mix(0.52, 1.0, slotFill);
             }
-            vec4 src = fxToLinearPremul(texture(uInput, fxMapUv(uv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
-            float row = fract(vUv.y * uSourceSize.y);
-            float edge = abs(row - 0.5) * 2.0;
-            float beam = 1.0 - uScanline * smoothstep(uBeamWidth, 1.0, edge);
-            int triad = int(floor(gl_FragCoord.x / max(0.5, uMaskPitch))) % 3;
-            vec3 mask = vec3(1.0 - uMaskStrength * 0.48);
-            if (uMask != 0) {
-                if (triad == 0) mask.r = 1.0;
-                else if (triad == 1) mask.g = 1.0;
-                else mask.b = 1.0;
-                if (uMask == 2) mask *= 1.0 - 0.06 * sin(gl_FragCoord.y * 3.14159265);
-            } else {
-                mask = vec3(1.0);
-            }
-            float vignette = 1.0 - uVignette * smoothstep(0.15, 1.2, r2);
-            fragColor = fxFromLinearPremul(vec4(src.rgb * beam * mask * vignette, src.a),
-                                           uOutputAlphaMode, uOutputColorEncoding);
+            if (uMask == 0) phosphor = vec3(1.0);
+            phosphor = mix(vec3(1.0), phosphor, uMaskStrength);
+            fragColor = fxFromLinearPremul(vec4(src.rgb * phosphor, src.a), uOutputAlphaMode, uOutputColorEncoding);
         }
     """
 
@@ -131,10 +130,13 @@ internal object FxShaders {
         precision highp float;
         in vec2 vUv;
         uniform sampler2D uInput;
-        uniform vec2 uSourceSize;
-        uniform int uPalette;
-        uniform float uContrast;
-        uniform float uGamma;
+        uniform vec2 uLogicalSize;
+        uniform vec2 uOutputSize;
+        uniform vec3 uGrayscaleTint;
+        uniform int uMode;
+        uniform int uGrayscaleBits;
+        uniform int uColorBits;
+        uniform int uSubpixelLayout;
         uniform float uPixelGap;
         uniform int uAlphaMode0;
         uniform int uColorEncoding0;
@@ -143,28 +145,54 @@ internal object FxShaders {
         uniform int uOutputAlphaMode;
         uniform int uOutputColorEncoding;
         out vec4 fragColor;
+        float quantizeSrgb(float value, int bits) {
+            float levels = exp2(float(clamp(bits, 1, 8))) - 1.0;
+            return floor(clamp(value, 0.0, 1.0) * levels + 0.5) / levels;
+        }
+        vec3 quantizeColor(vec3 linearColor, int bits) {
+            vec3 encoded = fxSrgbEncode(linearColor);
+            return fxSrgbDecode(vec3(
+                quantizeSrgb(encoded.r, bits),
+                quantizeSrgb(encoded.g, bits),
+                quantizeSrgb(encoded.b, bits)
+            ));
+        }
         void main() {
-            vec2 pixel = floor(vUv * uSourceSize);
-            vec2 local = fract(vUv * uSourceSize);
-            vec2 uv = (pixel + vec2(0.5)) / uSourceSize;
-            vec4 src = fxToLinearPremul(texture(uInput, fxMapUv(uv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
+            vec2 logicalSize = min(max(uLogicalSize, vec2(1.0)), max(uOutputSize, vec2(1.0)));
+            vec2 cell = floor(vUv * logicalSize);
+            vec2 local = fract(vUv * logicalSize);
+            vec2 sampleUv = (cell + vec2(0.5)) / logicalSize;
+            vec4 src = fxToLinearPremul(texture(uInput, fxMapUv(sampleUv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
             float alpha = src.a;
             vec3 straight = alpha > 0.000001 ? src.rgb / alpha : vec3(0.0);
-            float lum = dot(straight, vec3(0.2126, 0.7152, 0.0722));
-            lum = pow(clamp((lum - 0.5) * uContrast + 0.5, 0.0, 1.0), 1.0 / uGamma);
-            vec3 color = straight;
-            if (uPalette == 1) {
-                color = vec3(lum);
-            } else if (uPalette == 2) {
-                float shade = floor(lum * 4.0);
-                color = shade < 1.0 ? fxSrgbDecode(vec3(0.055, 0.14, 0.075))
-                      : shade < 2.0 ? fxSrgbDecode(vec3(0.16, 0.31, 0.18))
-                      : shade < 3.0 ? fxSrgbDecode(vec3(0.40, 0.53, 0.27))
-                      : fxSrgbDecode(vec3(0.74, 0.80, 0.43));
+            vec3 color;
+            if (uMode == 0) {
+                float luminance = dot(straight, vec3(0.2126, 0.7152, 0.0722));
+                float encoded = fxSrgbEncode(vec3(luminance)).r;
+                float quantized = quantizeSrgb(encoded, uGrayscaleBits);
+                float gray = fxSrgbDecode(vec3(quantized)).r;
+                color = vec3(gray) * clamp(uGrayscaleTint, vec3(0.0), vec3(1.0));
+            } else {
+                color = quantizeColor(straight, uColorBits);
             }
-            float interior = step(uPixelGap * 0.5, local.x) * step(uPixelGap * 0.5, local.y)
-                           * step(local.x, 1.0 - uPixelGap * 0.5) * step(local.y, 1.0 - uPixelGap * 0.5);
-            color *= mix(1.0 - uPixelGap * 0.4, 1.0, interior);
+
+            float pixelFill = step(uPixelGap * 0.5, local.x) * step(local.x, 1.0 - uPixelGap * 0.5)
+                            * step(uPixelGap * 0.5, local.y) * step(local.y, 1.0 - uPixelGap * 0.5);
+            if (uSubpixelLayout != 0) {
+                bool vertical = uSubpixelLayout == 1 || uSubpixelLayout == 2;
+                float along = vertical ? local.x : local.y;
+                float position = along * 3.0;
+                float inSubpixel = fract(position);
+                int subpixel = int(floor(position));
+                if (uSubpixelLayout == 2 || uSubpixelLayout == 4) subpixel = 2 - subpixel;
+                vec3 mask = vec3(0.0);
+                if (subpixel == 0) mask.r = 1.0;
+                else if (subpixel == 1) mask.g = 1.0;
+                else mask.b = 1.0;
+                float subpixelFill = step(uPixelGap * 0.15, inSubpixel) * step(inSubpixel, 1.0 - uPixelGap * 0.15);
+                color *= mask * subpixelFill;
+            }
+            color *= pixelFill;
             fragColor = fxFromLinearPremul(vec4(color * alpha, alpha), uOutputAlphaMode, uOutputColorEncoding);
         }
     """

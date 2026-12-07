@@ -8,10 +8,10 @@ import kotlin.test.assertTrue
 class FxCoreTest {
     @Test fun defaultsAndRangesAreChecked() {
         val crt = BuiltinFx.byId.getValue("display:crt")
-        assertEquals(.28f, (crt.parameters.first().defaultValue as FxParameterValue.FloatValue).value)
+        assertEquals("shadow_mask", (crt.parameters.first().defaultValue as FxParameterValue.EnumValue).value)
         assertFailsWith<FxGraphValidationException> {
             FxGraphValidator.validate(
-                FxGraph("bad", listOf(FxNode("crt", crt.id, mapOf("scanlineStrength" to FxParameterValue.FloatValue(2f)))),
+                FxGraph("bad", listOf(FxNode("crt", crt.id, mapOf("maskStrength" to FxParameterValue.FloatValue(2f)))),
                     listOf(FxConnection("source", "crt", "image")), "crt"),
                 BuiltinFx.byId,
             )

@@ -15,7 +15,7 @@ EXTERNAL_OES is explicitly unsupported by built-ins. Copy into a regular 2D text
 
 ## API and package versioning
 
-Gradle package version is 0.1.0. Effect IDs are namespaced and each descriptor has a version. Graph/preset JSON schema version is 1. Unknown major schema versions fail decode; unknown effect/parameter IDs fail graph validation. No automatic migration API exists yet. Public model changes before 1.0 may be breaking and must update docs and tests.
+Gradle package version is 0.1.0. Effect IDs are namespaced and each descriptor has a version. Graph/preset JSON schema version is 1. Unknown major schema versions fail decode; unknown effect/parameter IDs fail graph validation. No automatic migration API exists yet. Public model changes before 1.0 may be breaking and must update docs and tests. The CRT and LCD built-ins now use descriptor version 2 and their previous parameter names are no longer accepted; migrate saved node parameters to the v2 schemas or remove the overrides to use defaults. The JSON container remains schema version 1.
 
 Coordinates use normalized GL bottom-left space. Source orientation, content crop, sampling and destination viewport are explicit. Pixel aspect ratio is passed to the host; app-specific fit, emulator screen layout, and input mapping remain outside the engine.
 
@@ -23,8 +23,8 @@ Coordinates use normalized GL bottom-left space. Source orientation, content cro
 
 - Heat simulation and fire use 8-bit field channels; this is a bounded artistic model, not physical heat transfer.
 - Water is a procedural multiscale height field. It is not a full shallow-water solver.
-- CRT/LCD are stylized image effects; no temporal phosphor or LCD response history yet.
-- Game Boy palette mode quantizes RGB luminance to four colors. Original palette/index data is not reconstructed.
+- CRT/LCD are stylized image effects; neither has temporal phosphor or LCD response history yet. CRT uses an output-space mask; LCD uses an explicit logical grid and quantized color/tint.
+- Grayscale tint is computed from RGB luminance. Original indexed palette data cannot be reconstructed from RGB input.
 - No pass timing query, GPU benchmark, screenshot golden, or device visual test is recorded.
 - Source artifacts are not published to a Maven repository. Pin a repository commit in the host.
 

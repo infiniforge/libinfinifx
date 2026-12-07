@@ -14,7 +14,7 @@ Input texture UV origin is bottom-left. Set FxGeometry.contentRect and displayOr
 
 ## Wrong pixel scaling or moiré
 
-Choose FxSampling.NEAREST for pixel art. CRT scanline spacing is based on the logical oriented source raster; phosphor mask pitch is output pixels. InfiniPlay still owns source resolution and final display rectangles. The engine uses the destination displayRect but does not guess emulator layouts.
+Choose FxSampling.NEAREST for pixel art. CRT mask pitch is measured in output pixels and is independent of the source raster. LCD logical width and height define its simulated pixel grid and are clamped to the active output size. The host still owns source resolution and final display rectangles; the engine does not guess emulator layouts.
 
 ## Dark fringes or incorrect transparency
 

@@ -51,7 +51,7 @@ object FxGraphValidator {
                 return@forEach
             }
             val connected = incoming[node.id].orEmpty()
-            descriptor.inputPorts.filter { it.required && it.name !in connected }.forEach {
+            descriptor.inputPorts.filter { it.required && !it.fallbackToSource && it.name !in connected }.forEach {
                 error("missing-input", "Effect '${descriptor.id}' requires input '${it.name}'", node.id)
             }
             val schema = descriptor.parameters.associateBy { it.name }
@@ -132,7 +132,11 @@ object FxGraphValidator {
         FxParameterType.BOOLEAN -> value is FxParameterValue.BoolValue
         FxParameterType.ENUM -> (value as? FxParameterValue.EnumValue)?.value in parameter.enumValues
         FxParameterType.VECTOR -> (value as? FxParameterValue.VectorValue)?.values?.let { values ->
-            values.isNotEmpty() && values.size <= 4 && values.all { it.isFinite() }
+            val expectedSize = (parameter.defaultValue as? FxParameterValue.VectorValue)?.values?.size
+            expectedSize != null && values.size == expectedSize && values.all { component ->
+                component.isFinite() && (parameter.minimum == null || component >= parameter.minimum) &&
+                    (parameter.maximum == null || component <= parameter.maximum)
+            }
         } ?: false
     }
 }

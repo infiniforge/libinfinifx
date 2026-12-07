@@ -55,7 +55,7 @@ prepared workspace. Cancellation and lifecycle changes remain host-owned.
 ## Lifecycle checklist for every host
 
 - Create GlesFxEngine on the rendering thread after the required context is current.
-- Retain the source texture and its context until render completes.
+- Retain the source texture and its context until render completes. If a chain starts with a filter or uses the screen as a blend base, supply a separate texture containing the current screen in `FxFrameInput.sourceTexture`.
 - Use a separate caller framebuffer/texture target; do not sample a texture while writing into it.
 - Pass monotonic render timestamps/delta, source dimensions/orientation/crop, destination viewport, and optional normalized audio metadata.
 - Call resize/resetHistory at resize, seek, track change, or pause/resume boundaries as appropriate.

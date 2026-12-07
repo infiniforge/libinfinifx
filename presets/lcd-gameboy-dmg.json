@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "lcd-gameboy-dmg",
-  "description": "Stylized four-shade green LCD remap from RGB luminance.",
+  "description": "2-bit green-tinted grayscale on a 160x144 logical LCD grid.",
   "graph": {
     "name": "lcd-gameboy-dmg",
     "outputNodeId": "lcd",
@@ -11,15 +11,51 @@
         "effectId": "display:lcd",
         "enabled": true,
         "parameters": {
-          "palette": { "type": "enum", "value": "gameboy" },
-          "contrast": { "type": "float", "value": 1.08 },
-          "gamma": { "type": "float", "value": 1.0 },
-          "pixelGap": { "type": "float", "value": 0.06 }
+          "logicalWidth": {
+            "type": "int",
+            "value": 160
+          },
+          "logicalHeight": {
+            "type": "int",
+            "value": 144
+          },
+          "mode": {
+            "type": "enum",
+            "value": "grayscale"
+          },
+          "grayscaleBits": {
+            "type": "enum",
+            "value": "2"
+          },
+          "colorBits": {
+            "type": "enum",
+            "value": "8"
+          },
+          "grayscaleTint": {
+            "type": "vector",
+            "value": [
+              0.32,
+              0.72,
+              0.35
+            ]
+          },
+          "subpixelLayout": {
+            "type": "enum",
+            "value": "none"
+          },
+          "pixelGap": {
+            "type": "float",
+            "value": 0.04
+          }
         }
       }
     ],
     "connections": [
-      { "from": "source", "to": "lcd", "input": "image" }
+      {
+        "from": "source",
+        "to": "lcd",
+        "input": "image"
+      }
     ]
   }
 }

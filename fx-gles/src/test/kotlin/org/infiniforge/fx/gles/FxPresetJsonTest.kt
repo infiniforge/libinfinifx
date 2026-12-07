@@ -34,13 +34,13 @@ class FxPresetJsonTest {
     @Test fun malformedParameterTypesAreNotCoerced() {
         val source = BuiltinPresets.all.getValue("crt-classic")
         val graph = source.graph.copy(nodes = source.graph.nodes.map { node ->
-            node.copy(parameters = mapOf("scanlineStrength" to FxParameterValue.FloatValue(.28f)))
+            node.copy(parameters = mapOf("maskStrength" to FxParameterValue.FloatValue(.42f)))
         })
         val json = FxPresetJson.encode(source.copy(graph = graph))
         val root = JSONObject(json)
         val nodes = root.getJSONObject("graph").getJSONArray("nodes")
         val params = nodes.getJSONObject(0).getJSONObject("parameters")
-        params.getJSONObject("scanlineStrength").put("value", "0.4")
+        params.getJSONObject("maskStrength").put("value", "0.4")
         val error = assertFailsWith<IllegalArgumentException> { FxPresetJson.decode(root.toString()) }
         assertTrue(error.message.orEmpty().contains("numeric"))
     }

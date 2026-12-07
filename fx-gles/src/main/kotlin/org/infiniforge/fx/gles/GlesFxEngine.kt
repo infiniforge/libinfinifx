@@ -56,12 +56,25 @@ class GlesFxEngine(
         if (inputTexture?.target == FxTextureTarget.EXTERNAL_OES) {
             return FxRenderResult.Failure("unsupported-texture-target", "External OES input requires a host copy adapter to GL_TEXTURE_2D.")
         }
-        if ((graph.outputNodeId == FxGraph.SOURCE_NODE_ID || graph.connections.any { it.fromNodeId == FxGraph.SOURCE_NODE_ID }) &&
-            inputTexture == null) {
-            return FxRenderResult.Failure("missing-source", "This graph reads the source image, but the frame has no source texture.")
+        val plan = try {
+            FxGraphValidator.validate(graph, BuiltinFx.byId)
+        } catch (e: FxGraphValidationException) {
+            return FxRenderResult.Failure("invalid-graph", e.message ?: "Graph validation failed.")
         }
-        if (inputTexture?.name == 0) {
-            return FxRenderResult.Failure("invalid-source", "Texture name 0 is not a valid source texture.")
+        val incoming = graph.connections.groupBy { it.toNodeId }
+        val needsFallbackSource = plan.orderedNodes.any { node ->
+            val connectedPorts = incoming[node.id].orEmpty().mapTo(mutableSetOf()) { it.inputPort }
+            BuiltinFx.byId.getValue(node.effectId).inputPorts.any {
+                it.fallbackToSource && it.name !in connectedPorts
+            }
+        }
+        val needsSource = graph.outputNodeId == FxGraph.SOURCE_NODE_ID ||
+            graph.connections.any { it.fromNodeId == FxGraph.SOURCE_NODE_ID } || needsFallbackSource
+        if (needsSource && inputTexture == null) {
+            return FxRenderResult.Failure(
+                "missing-source",
+                "This graph needs a source texture for its source output or an unconnected input fallback.",
+            )
         }
         if (inputTexture != null && target.attachedTextureName == inputTexture.name) {
             return FxRenderResult.Failure("feedback-loop", "Source and output refer to the same texture; render through a separate target.")
@@ -72,12 +85,6 @@ class GlesFxEngine(
         )
         val bypassTarget = target.copy(viewport = frame.geometry.displayRect.within(target.viewport))
         val outputTarget = target.copy(viewport = target.viewport)
-
-        val plan = try {
-            FxGraphValidator.validate(graph, BuiltinFx.byId)
-        } catch (e: FxGraphValidationException) {
-            return FxRenderResult.Failure("invalid-graph", e.message ?: "Graph validation failed.")
-        }
         plan.orderedNodes.forEach { node ->
             val descriptor = BuiltinFx.byId[node.effectId] ?: return FxRenderResult.Failure(
                 "unsupported-effect", "No runtime is registered for '${node.effectId}'.", node.id,
@@ -86,7 +93,6 @@ class GlesFxEngine(
                 return FxRenderResult.Failure("unsupported-capability", "Effect '${descriptor.id}' needs capabilities not present on this device.", node.id)
             }
         }
-        val incoming = graph.connections.groupBy { it.toNodeId }
         val activeNodes = plan.orderedNodes.associateBy { it.id }
         pruneRuntimes(activeNodes)
         descriptorsByNode = activeNodes.mapValues { (_, node) -> BuiltinFx.byId.getValue(node.effectId) }
@@ -111,7 +117,7 @@ class GlesFxEngine(
             // Normalize input to destination geometry once so graph branches and sequential
             // passes preserve source aspect instead of stretching intermediate textures.
             var graphSourceTexture = sourceTexture
-            if (sourceTexture != null && graph.connections.any { it.fromNodeId == FxGraph.SOURCE_NODE_ID }) {
+            if (sourceTexture != null && (graph.connections.any { it.fromNodeId == FxGraph.SOURCE_NODE_ID } || needsFallbackSource)) {
                 val normalized = pool.acquire(target.width, target.height).also(acquiredThisFrame::add)
                 passes.clear(normalized.target())
                 passes.draw(
@@ -141,6 +147,14 @@ class GlesFxEngine(
                         return FxRenderResult.Failure("missing-input", "Input '${edge.inputPort}' is not available.", node.id)
                     }
                     inputs[edge.inputPort] = texture
+                }
+                descriptor.inputPorts.forEach { port ->
+                    if (port.fallbackToSource && port.name !in inputs) {
+                        val fallback = graphSourceTexture ?: return FxRenderResult.Failure(
+                            "missing-source", "Input '${port.name}' needs the host source texture as its fallback.", node.id,
+                        )
+                        inputs[port.name] = fallback
+                    }
                 }
 
                 val isOutput = node.id == graph.outputNodeId

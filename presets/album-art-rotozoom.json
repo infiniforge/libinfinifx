@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "album-art-rotozoom",
-  "description": "Animated album-art rotozoom with optional audio response.",
+  "description": "Generic image rotozoom with optional normalized audio response; legacy preset name.",
   "graph": {
     "name": "album-art-rotozoom",
     "outputNodeId": "effect",

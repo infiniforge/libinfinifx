@@ -59,6 +59,11 @@ Environment: Termux on Android, Linux aarch64, OpenJDK 21.0.13.1, Gradle 9.7.1 w
 - Infinimedia graph wiring/editor changes and these library changes have not yet received an Android build in the consuming repository at the time of this record.
 - `adb devices -l` reports no connected device. GLES driver compilation, actual lightning appearance, surface composition, and device performance remain unverified.
 
+## CRT/LCD filter update (2026-12-07)
+
+- PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew :fx-core:compileKotlin :fx-gles:assembleDebug :sample:assembleDebug --max-workers=1 --console=plain -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2` — Kotlin compilation, GLES AAR assembly, and sample APK assembly completed.
+- No unit tests or GLSL source syntax checks were run for this update. The Android build compiles the Kotlin strings but does not compile the shader on a GLES driver. No device visual check was run.
+
 ## Portable coverage
 
 FxCoreTest covers parameter ranges/defaults, branch/topological ordering, missing required inputs, cycle rejection, event ID dedup/reset, invalid metadata sanitization, and bounded fixed-step planning. FxPresetJsonTest covers all built-in preset round-trips, graph validation after decode, unsupported schema versions, and unknown-field rejection. These are not GPU shader tests.

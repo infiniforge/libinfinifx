@@ -4,7 +4,7 @@ A standalone Android library for composable GLES 3.0 image effects, simulation f
 
 ## Initial implementation status
 
-The repository contains a portable Kotlin API/graph validator and a GLES 3.0 Android backend. Built-ins include pass-through, CRT, LCD, album-art rotozoom, kaleidoscope, procedural water refraction, a private heat-field simulation with heat ripple and fire rendering, a full-width lightning-spectrum generator, a host-text scroller generator, and alpha/additive layer composition. Nine JSON examples and a runnable Android sample are included.
+The repository contains a portable Kotlin API/graph validator and a GLES 3.0 Android backend. Built-ins include pass-through, output-space CRT phosphor masks, logical-resolution LCD simulation, rotozoom, kaleidoscope, procedural water refraction, a private heat-field simulation with heat ripple and fire rendering, a full-width lightning-spectrum generator, a host-text scroller generator, and alpha/additive layer composition. Ten JSON examples and a runnable Android sample are included.
 
 The prior effect/geometry update passed portable tests, Android AAR/sample assembly, and glslang checks for rotozoom, kaleidoscope, and graph geometry. The current text-scroller/catalog addition passes fx-core compilation, GLES AAR assembly, and sample APK assembly. Its shader source has not received a separate glslang check, and the Infinimedia host adapter is a separate checkout. Visual correctness, device lifecycle, and performance of the effect graphs are **not verified on device**. Stereo conversion has separate headless GPU/API evidence below. See [roadmap](docs/roadmap.md) and [build evidence](docs/builds-and-testing.md).
 
@@ -71,7 +71,7 @@ See [API](docs/api.md) for exact lifecycle and error behavior. The sample Activi
 - water-over-image
 - heat-haze
 - audio-fire-overlay
-- album-art-rotozoom
+- album-art-rotozoom (legacy preset name for generic rotozoom)
 - kaleidoscope
 - text-scroller
 - lightning-spectrum
@@ -84,8 +84,8 @@ Preset JSON is versioned independently from the library package. See [preset sch
 - No global mutable effect state. Each heat/fire graph node owns its own heat field.
 - GLES 3.0 only. External OES textures require a host copy adapter and currently return an explicit unsupported-target result.
 - RGBA8 internal targets and a 128 MiB default pool budget; no float render-target dependency, CPU readback, Vulkan, AGSL, phosphor history, or LCD ghosting yet.
-- The Game Boy palette is a stylized four-shade luminance remap. It cannot recover original indexed palette IDs from RGB input.
-- CRT presets are artistic approximations, not claims about specific hardware measurements.
+- LCD grayscale tint is a stylized luminance remap. It cannot recover original indexed palette IDs from RGB input.
+- CRT mask families are artistic approximations, not claims about specific hardware measurements.
 - Maven artifacts have not been published. Consumers should pin the library source commit and use Gradle composite substitution; see [integration](docs/integration.md).
 
 ## Documentation

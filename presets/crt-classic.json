@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "crt-classic",
-  "description": "Stylized source-raster scanlines and shadow mask.",
+  "description": "Stylized output-space RGB phosphor shadow mask.",
   "graph": {
     "name": "crt-classic",
     "outputNodeId": "crt",
@@ -11,15 +11,31 @@
         "effectId": "display:crt",
         "enabled": true,
         "parameters": {
-          "scanlineStrength": { "type": "float", "value": 0.28 },
-          "mask": { "type": "enum", "value": "shadow" },
-          "maskStrength": { "type": "float", "value": 0.18 },
-          "curvature": { "type": "float", "value": 0.015 }
+          "mask": {
+            "type": "enum",
+            "value": "shadow_mask"
+          },
+          "orientation": {
+            "type": "enum",
+            "value": "vertical"
+          },
+          "maskStrength": {
+            "type": "float",
+            "value": 0.42
+          },
+          "maskPitch": {
+            "type": "float",
+            "value": 1.5
+          }
         }
       }
     ],
     "connections": [
-      { "from": "source", "to": "crt", "input": "image" }
+      {
+        "from": "source",
+        "to": "crt",
+        "input": "image"
+      }
     ]
   }
 }

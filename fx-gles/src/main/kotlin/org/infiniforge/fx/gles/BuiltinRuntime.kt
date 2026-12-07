@@ -36,28 +36,50 @@ internal class BuiltinRuntime(
             "core:passthrough" -> passes.draw(FxShaders.COPY, output, listOf(image ?: error("Missing image input")), mapOf("uInput" to 0))
             "display:crt" -> {
                 val p = parameters
-                val mask = when (p.enum("mask")) { "shadow" -> 1; "aperture" -> 2; else -> 0 }
+                val mask = when (p.enum("mask")) {
+                    "aperture_grille" -> 1
+                    "shadow_mask" -> 2
+                    "slot_mask" -> 3
+                    else -> 0
+                }
+                val orientation = if (p.enum("orientation") == "vertical") 0 else 1
+                val outputSize = floatArrayOf(
+                    (output.width * (output.viewport.right - output.viewport.left)).coerceAtLeast(1f),
+                    (output.height * (output.viewport.top - output.viewport.bottom)).coerceAtLeast(1f),
+                )
                 passes.draw(FxShaders.CRT, output, listOf(image ?: error("Missing image input")), mapOf(
                     "uInput" to 0,
-                    "uSourceSize" to floatArrayOf(frame.geometry.orientedSourceWidth.toFloat(), frame.geometry.orientedSourceHeight.toFloat()),
-                    "uScanline" to p.float("scanlineStrength"),
-                    "uBeamWidth" to p.float("beamWidth"),
+                    "uOutputSize" to outputSize,
                     "uMaskStrength" to p.float("maskStrength"),
                     "uMaskPitch" to p.float("maskPitch"),
                     "uMask" to mask,
-                    "uCurvature" to p.float("curvature"),
-                    "uVignette" to p.float("vignette"),
+                    "uOrientation" to orientation,
                 ))
             }
             "display:lcd" -> {
                 val p = parameters
-                val palette = when (p.enum("palette")) { "monochrome" -> 1; "gameboy" -> 2; else -> 0 }
+                val mode = if (p.enum("mode") == "grayscale") 0 else 1
+                val layout = when (p.enum("subpixelLayout")) {
+                    "rgb_vertical" -> 1
+                    "bgr_vertical" -> 2
+                    "rgb_horizontal" -> 3
+                    "bgr_horizontal" -> 4
+                    else -> 0
+                }
+                val tint = p.vector("grayscaleTint")
+                val outputSize = floatArrayOf(
+                    (output.width * (output.viewport.right - output.viewport.left)).coerceAtLeast(1f),
+                    (output.height * (output.viewport.top - output.viewport.bottom)).coerceAtLeast(1f),
+                )
                 passes.draw(FxShaders.LCD, output, listOf(image ?: error("Missing image input")), mapOf(
                     "uInput" to 0,
-                    "uSourceSize" to floatArrayOf(frame.geometry.orientedSourceWidth.toFloat(), frame.geometry.orientedSourceHeight.toFloat()),
-                    "uPalette" to palette,
-                    "uContrast" to p.float("contrast"),
-                    "uGamma" to p.float("gamma"),
+                    "uLogicalSize" to floatArrayOf(p.int("logicalWidth").toFloat(), p.int("logicalHeight").toFloat()),
+                    "uOutputSize" to outputSize,
+                    "uGrayscaleTint" to floatArrayOf(tint[0], tint[1], tint[2]),
+                    "uMode" to mode,
+                    "uGrayscaleBits" to p.enum("grayscaleBits").toInt(),
+                    "uColorBits" to p.enum("colorBits").toInt(),
+                    "uSubpixelLayout" to layout,
                     "uPixelGap" to p.float("pixelGap"),
                 ))
             }
@@ -331,3 +353,5 @@ private fun Map<String, FxParameterValue>.bool(name: String) =
     (get(name) as? FxParameterValue.BoolValue)?.value ?: error("Missing boolean parameter '$name'")
 private fun Map<String, FxParameterValue>.enum(name: String) =
     (get(name) as? FxParameterValue.EnumValue)?.value ?: error("Missing enum parameter '$name'")
+private fun Map<String, FxParameterValue>.vector(name: String) =
+    (get(name) as? FxParameterValue.VectorValue)?.values ?: error("Missing vector parameter '$name'")

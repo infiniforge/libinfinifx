@@ -2,6 +2,11 @@
 
 ## 0.1.1 — Unreleased
 
+- Replace the source-raster CRT treatment with resolution-independent output-space aperture-grille, shadow-mask, and slot-mask shaders.
+- Replace the source-resolution LCD palette remap with a configurable logical pixel grid, 1/2/4/8-bit grayscale or color quantization, grayscale tint, and RGB/BGR vertical/horizontal subpixels.
+- Keep rotozoom and the display filters generic in the shared library; update built-in presets and contracts for the v2 display descriptors.
+
+- Add source fallback for unconnected built-in filter inputs and blend bases; explicit links continue to select the previous chain output.
 - Add full-width `generator:lightning-spectrum` with an original animated lightning shader, normalized 16-band input, an idle preview, and an alpha-compositable preset.
 
 - Add registry-backed `BuiltinFx.availableFilters` and `availableGenerators` lists.

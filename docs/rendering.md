@@ -35,7 +35,9 @@ Surface lifecycle remains app-owned. Do not call rendering from an audio callbac
 
 ## Graph source geometry
 
-For effect graphs, the executor copies the input once into a pooled RGBA8 target at destination dimensions, clearing the surrounding area and placing the source inside `FxGeometry.displayRect` after applying its crop and orientation. Sequential effects and branches therefore share a stable destination-sized canvas without stretching a non-matching source aspect ratio at intermediate passes. A source-only pass-through bypass skips this normalization and draws directly into the requested display rectangle. The source dimensions in frame metadata remain the original logical raster for CRT/LCD sampling.
+For effect graphs, the executor copies the input once into a pooled RGBA8 target at destination dimensions, clearing the surrounding area and placing the source inside `FxGeometry.displayRect` after applying its crop and orientation. It does this when the graph has an explicit source edge or an unconnected input that falls back to source. Sequential effects and branches therefore share a stable destination-sized canvas without stretching a non-matching source aspect ratio at intermediate passes. A source-only pass-through bypass skips this normalization and draws directly into the requested display rectangle. The source dimensions in frame metadata remain available to effects that need them. LCD resolution is configured explicitly; CRT masks use output-space pixels and do not depend on the source raster.
+
+A host that wants a filter or blend overlay to start from the current screen must provide a current-screen snapshot as `FxFrameInput.sourceTexture`. It must be a separate `GL_TEXTURE_2D` from the output attachment. The library does not capture or read back the caller framebuffer.
 
 ## Stereo input and presentation
 
