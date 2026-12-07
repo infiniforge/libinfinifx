@@ -116,34 +116,50 @@ internal object FxShaders {
             vec2 maskCoord = axes / pitch;
             vec2 cell = floor(maskCoord);
             vec2 local = fract(maskCoord);
-
-            float rowOffset = 0.0;
-            if (uMask == 2) rowOffset = mod(cell.y, 2.0);
-            if (uMask == 3) rowOffset = mod(floor(cell.y / 2.0), 2.0);
-            float redPhase = mod(3.0 - rowOffset, 3.0);
-            float greenPhase = mod(1.0 - rowOffset + 3.0, 3.0);
-            float bluePhase = mod(2.0 - rowOffset + 3.0, 3.0);
-            float maskFootprint = fwidth(maskCoord.x);
-            vec3 phosphorCoverage = vec3(
-                periodicBandCoverage(maskCoord.x, redPhase, 1.0, 3.0, maskFootprint),
-                periodicBandCoverage(maskCoord.x, greenPhase, 1.0, 3.0, maskFootprint),
-                periodicBandCoverage(maskCoord.x, bluePhase, 1.0, 3.0, maskFootprint)
-            );
-            vec3 phosphor = vec3(0.35) + phosphorCoverage * 0.65;
+            vec3 phosphor;
 
             if (uMask == 2) {
-                vec2 dotPosition = (local - vec2(0.5)) / vec2(0.5, 0.44);
+                // Delta shadow masks use an alternating, triangular RGB phosphor lattice.
+                const float rowSpacing = 0.8660254;
+                float rowCoord = axes.y / (pitch * rowSpacing);
+                float row = floor(rowCoord);
+                float rowOffset = mod(row, 2.0) * 0.5;
+                float dotColumnCoord = axes.x / pitch - rowOffset;
+                float dotColumn = floor(dotColumnCoord);
+                vec2 dotLocal = vec2(fract(dotColumnCoord), fract(rowCoord));
+                float dotColor = mod(dotColumn + 2.0 * row, 3.0);
+                vec3 dotEmitter = vec3(0.0);
+                if (dotColor < 0.5) dotEmitter.r = 1.0;
+                else if (dotColor < 1.5) dotEmitter.g = 1.0;
+                else dotEmitter.b = 1.0;
+
+                vec2 dotPosition = (dotLocal - vec2(0.5)) * vec2(1.0, rowSpacing) / 0.38;
                 float dotRadius = length(dotPosition);
                 float dotAa = clamp(fwidth(dotRadius), 0.0001, 0.18);
-                float dotFill = 1.0 - smoothstep(0.9 - dotAa, 0.9 + dotAa, dotRadius);
-                phosphor = mix(vec3(0.22), phosphor, dotFill);
-            } else if (uMask == 3) {
-                float slotEdge = abs(local.y - 0.5);
-                float slotAa = clamp(fwidth(slotEdge), 0.0001, 0.08);
-                float slotFill = 1.0 - smoothstep(0.42 - slotAa, 0.42 + slotAa, slotEdge);
-                phosphor *= mix(0.52, 1.0, slotFill);
+                float dotFill = 1.0 - smoothstep(1.0 - dotAa, 1.0 + dotAa, dotRadius);
+                phosphor = mix(vec3(0.22), dotEmitter, dotFill);
+            } else {
+                float rowOffset = uMask == 3 ? mod(floor(cell.y / 2.0), 2.0) : 0.0;
+                float redPhase = mod(3.0 - rowOffset, 3.0);
+                float greenPhase = mod(1.0 - rowOffset + 3.0, 3.0);
+                float bluePhase = mod(2.0 - rowOffset + 3.0, 3.0);
+                float maskFootprint = fwidth(maskCoord.x);
+                vec3 phosphorCoverage = vec3(
+                    periodicBandCoverage(maskCoord.x, redPhase, 1.0, 3.0, maskFootprint),
+                    periodicBandCoverage(maskCoord.x, greenPhase, 1.0, 3.0, maskFootprint),
+                    periodicBandCoverage(maskCoord.x, bluePhase, 1.0, 3.0, maskFootprint)
+                );
+                phosphor = vec3(0.35) + phosphorCoverage * 0.65;
+
+                if (uMask == 3) {
+                    float slotEdge = abs(local.y - 0.5);
+                    float slotAa = clamp(fwidth(slotEdge), 0.0001, 0.08);
+                    float slotFill = 1.0 - smoothstep(0.42 - slotAa, 0.42 + slotAa, slotEdge);
+                    phosphor *= mix(0.52, 1.0, slotFill);
+                } else if (uMask == 0) {
+                    phosphor = vec3(1.0);
+                }
             }
-            if (uMask == 0) phosphor = vec3(1.0);
             phosphor = mix(vec3(1.0), phosphor, uMaskStrength);
             fragColor = fxFromLinearPremul(vec4(src.rgb * phosphor, src.a), uOutputAlphaMode, uOutputColorEncoding);
         }

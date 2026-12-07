@@ -20,13 +20,13 @@ object BuiltinFx {
         ),
         FxEffectDescriptor(
             id = "display:crt", version = 2, title = "CRT phosphor mask",
-            description = "Applies an anti-aliased output-pixel RGB phosphor mask to the connected image, independent of its source resolution.",
+            description = "Applies an anti-aliased output-space phosphor mask independent of source resolution. Shadow-mask mode uses a staggered triangular RGB-dot lattice; grille and slot modes use RGB stripes.",
             category = FxEffectCategory.DISPLAY, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
             parameters = listOf(
-                e("mask", "shadow_mask", listOf("none", "aperture_grille", "shadow_mask", "slot_mask"), "RGB phosphor mask family."),
+                e("mask", "shadow_mask", listOf("none", "aperture_grille", "shadow_mask", "slot_mask"), "Choose triangular RGB phosphor dots or a grille/slot stripe mask."),
                 e("orientation", "vertical", listOf("vertical", "horizontal"), "Direction of the RGB subpixel triads."),
                 f("maskStrength", .42f, 0f, 1f, description = "Darkening of inactive phosphors and mask gaps."),
-                f("maskPitch", 1.5f, 1f, 16f, "output pixels", "Width of one RGB subpixel in output pixels."),
+                f("maskPitch", 1.5f, 1f, 16f, "output pixels", "Spacing of adjacent phosphors or stripes in output pixels."),
             ),
         ),
         FxEffectDescriptor(
