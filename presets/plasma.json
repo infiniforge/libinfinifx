@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "name": "plasma",
+  "description": "Animated procedural plasma with classic, warm, or cool palettes and optional audio modulation.",
+  "graph": {
+    "name": "plasma",
+    "outputNodeId": "plasma",
+    "nodes": [
+      {
+        "id": "plasma",
+        "effectId": "generator:plasma",
+        "enabled": true,
+        "parameters": {
+          "palette": {
+            "type": "enum",
+            "value": "classic"
+          },
+          "scale": {
+            "type": "float",
+            "value": 3.0
+          },
+          "speed": {
+            "type": "float",
+            "value": 1.0
+          },
+          "audioGain": {
+            "type": "float",
+            "value": 0.5
+          },
+          "opacity": {
+            "type": "float",
+            "value": 1.0
+          }
+        }
+      }
+    ],
+    "connections": []
+  }
+}

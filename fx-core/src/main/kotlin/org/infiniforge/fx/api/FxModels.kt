@@ -69,8 +69,8 @@ class FxEventCursor {
     fun reset() { lastId = -1L }
 }
 
-/** Audio values are normalized to [0,1]. Invalid floats become zero; missing bands stay absent. */
-class AudioFrameMetadata(
+/** Audio levels/bands are normalized to [0,1]; waveform samples are signed [-1,1]. */
+class AudioFrameMetadata @JvmOverloads constructor(
     val timestampNanos: Long,
     rms: Float = 0f,
     peak: Float = 0f,
@@ -82,6 +82,7 @@ class AudioFrameMetadata(
     onsetEvents: List<FxAudioEvent> = emptyList(),
     bpm: Float? = null,
     beatPhase: Float? = null,
+    waveform: List<Float> = emptyList(),
 ) {
     val rms = unit(rms)
     val peak = unit(peak)
@@ -93,12 +94,15 @@ class AudioFrameMetadata(
     val onsetEvents: List<FxAudioEvent> = Collections.unmodifiableList(onsetEvents.take(MAX_EVENTS).toList())
     val bpm = bpm?.takeIf { it.isFinite() && it in 20f..400f }
     val beatPhase = beatPhase?.takeIf(Float::isFinite)?.let { ((it % 1f) + 1f) % 1f }
+    val waveform: List<Float> = Collections.unmodifiableList(waveform.take(MAX_WAVEFORM_SAMPLES).map(::signedUnit))
 
     init { require(timestampNanos >= 0) }
     companion object {
         const val MAX_BANDS = 64
         const val MAX_EVENTS = 32
+        const val MAX_WAVEFORM_SAMPLES = 128
         private fun unit(v: Float) = if (v.isFinite()) v.coerceIn(0f, 1f) else 0f
+        private fun signedUnit(v: Float) = if (v.isFinite()) v.coerceIn(-1f, 1f) else 0f
     }
 }
 

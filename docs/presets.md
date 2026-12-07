@@ -27,6 +27,9 @@ Connections use from, to, and input; source is the reserved input node ID. Every
 - kaleidoscope — source → distort:kaleidoscope → output.
 - audio-fire-overlay — source + generator:fire → composite:blend → output.
 - lightning-spectrum — optional `AudioFrameMetadata.bands` → full-width `generator:lightning-spectrum` → transparent output layer.
+- audio-oscilloscope — optional signed `AudioFrameMetadata.waveform` → transparent waveform trace; shows an idle line preview when absent.
+- audio-parametric-curve — optional normalized low/mid/high audio energy → transparent animated radial line art.
+- plasma — autonomous interference-field plasma with classic, warm, or cool palette.
 - text-scroller — host-supplied `FxTextInput` → generator:text-scroller → output; use `positionSeconds` and `durationSeconds` from the selected item's timeline for the beginning/end title cards.
 
 Examples are checked in under ../presets/. For example, [water-over-image.json](../presets/water-over-image.json) has no hardware-specific fields.

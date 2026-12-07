@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "name": "audio-oscilloscope",
+  "description": "Audio waveform on a glowing transparent line, with an idle preview when waveform data is absent.",
+  "graph": {
+    "name": "audio-oscilloscope",
+    "outputNodeId": "scope",
+    "nodes": [
+      {
+        "id": "scope",
+        "effectId": "generator:oscilloscope",
+        "enabled": true,
+        "parameters": {
+          "amplitude": {
+            "type": "float",
+            "value": 0.86
+          },
+          "lineWidth": {
+            "type": "float",
+            "value": 1.8
+          },
+          "glow": {
+            "type": "float",
+            "value": 0.55
+          },
+          "idleFrequency": {
+            "type": "float",
+            "value": 1.5
+          },
+          "color": {
+            "type": "vector",
+            "value": [
+              0.12,
+              0.92,
+              0.86
+            ]
+          }
+        }
+      }
+    ],
+    "connections": []
+  }
+}

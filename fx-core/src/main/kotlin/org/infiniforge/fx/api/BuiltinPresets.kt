@@ -35,6 +35,18 @@ object BuiltinPresets {
             FxGraph("lightning-spectrum", listOf(FxNode("spectrum", "generator:lightning-spectrum")), emptyList(), "spectrum"),
         ),
         FxPreset(
+            "audio-oscilloscope", "Audio waveform on a glowing transparent line, with an idle preview when waveform data is absent.",
+            FxGraph("audio-oscilloscope", listOf(FxNode("scope", "generator:oscilloscope")), emptyList(), "scope"),
+        ),
+        FxPreset(
+            "audio-parametric-curve", "Animated radial line art shaped by normalized low, mid, and high audio energy.",
+            FxGraph("audio-parametric-curve", listOf(FxNode("curve", "generator:parametric-curve")), emptyList(), "curve"),
+        ),
+        FxPreset(
+            "plasma", "Animated procedural plasma with classic, warm, or cool palettes and optional audio modulation.",
+            FxGraph("plasma", listOf(FxNode("plasma", "generator:plasma")), emptyList(), "plasma"),
+        ),
+        FxPreset(
             "text-scroller", "Host-supplied text in a looping, angled scroller with a timed MTV Style title card.",
             FxGraph("text-scroller", listOf(FxNode("scroll", "generator:text-scroller")), emptyList(), "scroll"),
         ),

@@ -273,7 +273,8 @@ internal class GlesPassRenderer {
                 2 -> GLES30.glUniform2fv(location, 1, value, 0)
                 3 -> GLES30.glUniform3fv(location, 1, value, 0)
                 4 -> GLES30.glUniform4fv(location, 1, value, 0)
-                else -> error("Unsupported float uniform vector length ${value.size}")
+                in 5..256 -> GLES30.glUniform1fv(location, value.size, value, 0)
+                else -> error("Unsupported float uniform vector/array length ${value.size}")
             }
             else -> error("Unsupported uniform value for $name: ${value::class.java.name}")
         }

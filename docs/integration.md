@@ -63,6 +63,23 @@ prepared workspace. Cancellation and lifecycle changes remain host-owned.
 - Handle FxRenderResult.Failure by retaining a valid host frame or bypassing FX; do not block audio or emulation threads.
 - Keep display placement and input mapping in the app.
 
+### Oscilloscope and parametric curve generators
+
+A host may pass up to 128 signed normalized time-domain samples through
+`AudioFrameMetadata.waveform`. The library does not capture or analyze audio.
+`generator:oscilloscope` draws those samples as a transparent waveform trace;
+when the waveform is absent, it draws a small synthetic preview. The generic
+`generator:parametric-curve` uses normalized low/mid/high energy from the same
+snapshot. Both are input-free generators and can be blended over the current
+screen or any prior graph output using `composite:blend`.
+
+### Plasma generator
+
+`generator:plasma` is an autonomous full-frame interference field with a
+selectable palette, optional low-energy speed modulation, and adjustable layer
+opacity. It accepts no image or app-specific metadata and can be used directly
+or as the overlay input to `composite:blend`.
+
 ### Lightning spectrum visualizer
 
 A host can add an input-free `generator:lightning-spectrum` node, connect it as

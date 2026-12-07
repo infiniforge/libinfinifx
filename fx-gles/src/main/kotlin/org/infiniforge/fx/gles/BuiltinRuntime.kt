@@ -183,6 +183,65 @@ internal class BuiltinRuntime(
                     },
                 ))
             }
+            "generator:oscilloscope" -> {
+                val audio = frame.audio
+                val waveform = audio?.waveform.orEmpty()
+                val packedWaveform = FloatArray(AudioFrameMetadata.MAX_WAVEFORM_SAMPLES) { waveform.getOrNull(it) ?: 0f }
+                val color = parameters.vector("color")
+                val outputSize = floatArrayOf(
+                    (output.width * (output.viewport.right - output.viewport.left)).coerceAtLeast(1f),
+                    (output.height * (output.viewport.top - output.viewport.bottom)).coerceAtLeast(1f),
+                )
+                val time = (frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f
+                passes.draw(FxShaders.OSCILLOSCOPE, output, emptyList(), mapOf(
+                    "uWaveform[0]" to packedWaveform,
+                    "uWaveformCount" to waveform.size.coerceAtMost(AudioFrameMetadata.MAX_WAVEFORM_SAMPLES),
+                    "uOutputSize" to outputSize,
+                    "uColor" to floatArrayOf(color[0], color[1], color[2]),
+                    "uTime" to time,
+                    "uAmplitude" to parameters.float("amplitude"),
+                    "uLineWidth" to parameters.float("lineWidth"),
+                    "uGlow" to parameters.float("glow"),
+                    "uIdleFrequency" to parameters.float("idleFrequency"),
+                ))
+            }
+            "generator:parametric-curve" -> {
+                val color = parameters.vector("color")
+                val audio = frame.audio
+                val outputSize = floatArrayOf(
+                    (output.width * (output.viewport.right - output.viewport.left)).coerceAtLeast(1f),
+                    (output.height * (output.viewport.top - output.viewport.bottom)).coerceAtLeast(1f),
+                )
+                val time = (frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f
+                passes.draw(FxShaders.PARAMETRIC_CURVE, output, emptyList(), mapOf(
+                    "uOutputSize" to outputSize,
+                    "uColor" to floatArrayOf(color[0], color[1], color[2]),
+                    "uTime" to time,
+                    "uLowEnergy" to (audio?.lowEnergy ?: 0f),
+                    "uMidEnergy" to (audio?.midEnergy ?: 0f),
+                    "uHighEnergy" to (audio?.highEnergy ?: 0f),
+                    "uRadius" to parameters.float("radius"),
+                    "uAmplitude" to parameters.float("amplitude"),
+                    "uSpeed" to parameters.float("speed"),
+                    "uAudioGain" to parameters.float("audioGain"),
+                    "uLineWidth" to parameters.float("lineWidth"),
+                    "uGlow" to parameters.float("glow"),
+                    "uLobes" to parameters.int("lobes"),
+                ))
+            }
+            "generator:plasma" -> {
+                val palette = when (parameters.enum("palette")) { "warm" -> 1; "cool" -> 2; else -> 0 }
+                val time = (frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f
+                passes.draw(FxShaders.PLASMA, output, emptyList(), mapOf(
+                    "uTime" to time,
+                    "uScale" to parameters.float("scale"),
+                    "uSpeed" to parameters.float("speed"),
+                    "uAudio" to (frame.audio?.lowEnergy ?: 0f),
+                    "uAudioGain" to parameters.float("audioGain"),
+                    "uOpacity" to parameters.float("opacity"),
+                    "uPalette" to palette,
+                ))
+            }
             "generator:text-scroller" -> {
                 val content = frame.text ?: error("Text scroller requires FxFrameInput.text")
                 val textures = textScrollerTextures ?: error("Text scroller textures were not prepared")

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "name": "audio-parametric-curve",
+  "description": "Animated radial line art shaped by normalized low, mid, and high audio energy.",
+  "graph": {
+    "name": "audio-parametric-curve",
+    "outputNodeId": "curve",
+    "nodes": [
+      {
+        "id": "curve",
+        "effectId": "generator:parametric-curve",
+        "enabled": true,
+        "parameters": {
+          "lobes": {
+            "type": "int",
+            "value": 6
+          },
+          "radius": {
+            "type": "float",
+            "value": 0.34
+          },
+          "amplitude": {
+            "type": "float",
+            "value": 0.16
+          },
+          "speed": {
+            "type": "float",
+            "value": 0.65
+          },
+          "audioGain": {
+            "type": "float",
+            "value": 0.8
+          },
+          "lineWidth": {
+            "type": "float",
+            "value": 1.8
+          },
+          "glow": {
+            "type": "float",
+            "value": 0.5
+          },
+          "color": {
+            "type": "vector",
+            "value": [
+              0.25,
+              0.78,
+              1.0
+            ]
+          }
+        }
+      }
+    ],
+    "connections": []
+  }
+}

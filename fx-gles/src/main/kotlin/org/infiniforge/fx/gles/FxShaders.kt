@@ -553,4 +553,136 @@ internal object FxShaders {
             fragColor = fxFromLinearPremul(result, uOutputAlphaMode, uOutputColorEncoding);
         }
     """
+
+    const val OSCILLOSCOPE = """
+        #version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform float uWaveform[128];
+        uniform int uWaveformCount;
+        uniform vec2 uOutputSize;
+        uniform vec3 uColor;
+        uniform float uTime;
+        uniform float uAmplitude;
+        uniform float uLineWidth;
+        uniform float uGlow;
+        uniform float uIdleFrequency;
+        uniform int uOutputAlphaMode;
+        uniform int uOutputColorEncoding;
+        out vec4 fragColor;
+
+        float waveformAt(int index) {
+            if (uWaveformCount > 0) {
+                int lastIndex = clamp(uWaveformCount - 1, 0, 127);
+                return uWaveform[clamp(index, 0, lastIndex)];
+            }
+            float phase = float(index) / 127.0 * uIdleFrequency * 6.2831853 + uTime * 2.4;
+            return 0.16 * sin(phase) + 0.04 * sin(phase * 2.3 + 0.7);
+        }
+
+        void main() {
+            int sampleCount = uWaveformCount > 0 ? max(uWaveformCount, 2) : 128;
+            float samplePosition = clamp(vUv.x, 0.0, 1.0) * float(sampleCount - 1);
+            int first = clamp(int(floor(samplePosition)), 0, sampleCount - 2);
+            int second = first + 1;
+            float firstY = waveformAt(first);
+            float secondY = waveformAt(second);
+            vec2 a = vec2(float(first) / float(sampleCount - 1), 0.5 + firstY * uAmplitude * 0.5) * uOutputSize;
+            vec2 b = vec2(float(second) / float(sampleCount - 1), 0.5 + secondY * uAmplitude * 0.5) * uOutputSize;
+            vec2 segment = b - a;
+            vec2 point = vUv * uOutputSize;
+            float t = clamp(dot(point - a, segment) / max(dot(segment, segment), 0.0001), 0.0, 1.0);
+            float distanceToLine = length(point - (a + segment * t));
+            float aa = max(fwidth(distanceToLine), 0.5);
+            float halfWidth = max(uLineWidth * 0.5, 0.25);
+            float core = 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, distanceToLine);
+            float halo = exp(-distanceToLine / max(uLineWidth * 3.0, 1.0)) * uGlow * 0.2;
+            float alpha = clamp(core + halo, 0.0, 1.0);
+            fragColor = fxFromLinearPremul(vec4(uColor * alpha, alpha), uOutputAlphaMode, uOutputColorEncoding);
+        }
+    """
+
+    const val PARAMETRIC_CURVE = """
+        #version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform vec2 uOutputSize;
+        uniform vec3 uColor;
+        uniform float uTime;
+        uniform float uLowEnergy;
+        uniform float uMidEnergy;
+        uniform float uHighEnergy;
+        uniform float uRadius;
+        uniform float uAmplitude;
+        uniform float uSpeed;
+        uniform float uAudioGain;
+        uniform float uLineWidth;
+        uniform float uGlow;
+        uniform int uLobes;
+        uniform int uOutputAlphaMode;
+        uniform int uOutputColorEncoding;
+        out vec4 fragColor;
+
+        void main() {
+            float aspect = uOutputSize.x / max(uOutputSize.y, 1.0);
+            vec2 point = (vUv - 0.5) * 2.0;
+            point.x *= aspect;
+            float radius = length(point);
+            float angle = atan(point.y, point.x);
+            float audio = clamp((uLowEnergy * 0.55 + uMidEnergy * 0.3 + uHighEnergy * 0.15) * uAudioGain, 0.0, 1.0);
+            float phase = uTime * uSpeed;
+            float lobes = float(uLobes);
+            float shape = 0.58 * sin(lobes * angle + phase)
+                        + 0.27 * sin((lobes + 2.0) * angle - phase * 0.71 + uMidEnergy)
+                        + 0.15 * sin((lobes + 5.0) * angle + phase * 0.43 + uHighEnergy * 2.0);
+            float curveRadius = uRadius + uAmplitude * (0.35 + audio) * shape;
+            float distanceToCurve = abs(radius - curveRadius) * uOutputSize.y * 0.5;
+            float aa = max(fwidth(distanceToCurve), 0.5);
+            float halfWidth = max(uLineWidth * 0.5, 0.25);
+            float core = 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, distanceToCurve);
+            float halo = exp(-distanceToCurve / max(uLineWidth * 3.0, 1.0)) * uGlow * 0.2;
+            float alpha = clamp((core + halo) * (0.7 + audio * 0.3), 0.0, 1.0);
+            fragColor = fxFromLinearPremul(vec4(uColor * alpha, alpha), uOutputAlphaMode, uOutputColorEncoding);
+        }
+    """
+
+    const val PLASMA = """
+        #version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform float uTime;
+        uniform float uScale;
+        uniform float uSpeed;
+        uniform float uAudio;
+        uniform float uAudioGain;
+        uniform float uOpacity;
+        uniform int uPalette;
+        uniform int uOutputAlphaMode;
+        uniform int uOutputColorEncoding;
+        out vec4 fragColor;
+
+        void main() {
+            vec2 point = (vUv - 0.5) * 2.0;
+            float audio = clamp(uAudio * uAudioGain, 0.0, 1.0);
+            float time = uTime * uSpeed * (1.0 + audio * 0.45);
+            float field = 0.25 * (
+                sin(point.x * uScale * 3.0 + time)
+                + sin(point.y * uScale * 3.0 - time * 1.27)
+                + sin((point.x + point.y) * uScale * 1.65 + time * 0.73)
+                + sin(length(point) * uScale * 4.0 - time * 1.11)
+            );
+            float value = clamp(0.5 + field * 0.5, 0.0, 1.0);
+            vec3 color;
+            if (uPalette == 1) {
+                color = vec3(value, value * value * 0.58, value * value * value * 0.18);
+            } else if (uPalette == 2) {
+                color = vec3(0.08 + value * 0.22, 0.18 + value * 0.48, 0.32 + value * 0.68);
+            } else {
+                color = 0.5 + 0.5 * cos(6.2831853 * (field + vec3(0.0, 0.3333333, 0.6666667)));
+            }
+            float alpha = clamp(uOpacity, 0.0, 1.0);
+            fragColor = fxFromLinearPremul(vec4(color * alpha, alpha), uOutputAlphaMode, uOutputColorEncoding);
+        }
+    """
+
 }
