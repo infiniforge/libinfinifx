@@ -70,7 +70,7 @@ object BuiltinFx {
             ),
         ),
         FxEffectDescriptor(
-            id = "distort:water-refraction", version = 1, title = "Water refraction",
+            id = "distort:water-refraction", version = 2, title = "Water refraction",
             description = "Animated multiscale procedural water surface visibly refracts the connected image with bounded UV displacement.",
             category = FxEffectCategory.TRANSFORMER, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
             metadataInterests = setOf("audio.lowEnergy", "audio.onset"),
@@ -79,6 +79,7 @@ object BuiltinFx {
                 f("waveScale", 6f, 1f, 32f, "waves", "Spatial wave scale."),
                 f("waveSpeed", .9f, 0f, 4f, "relative", "Autonomous animation speed."),
                 f("roughness", .35f, 0f, 1f, description = "Multiscale choppy detail."),
+                f("irregularity", .82f, 0f, 1f, description = "Breaks regular crests into uneven shapes with smoothly moving multiscale noise."),
                 f("distortion", .035f, 0f, .08f, "UV", "Maximum bounded refraction displacement."),
                 b("caustics", true, "Add a subtle, optional surface highlight."),
                 f("audioGain", 0f, 0f, 2f, description = "Optional bass/onset modulation; zero disables audio response."),

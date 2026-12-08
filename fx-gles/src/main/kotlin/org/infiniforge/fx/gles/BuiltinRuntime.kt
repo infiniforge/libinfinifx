@@ -142,6 +142,7 @@ internal class BuiltinRuntime(
                     "uDepth" to p.float("depth"),
                     "uScale" to p.float("waveScale"),
                     "uRoughness" to p.float("roughness"),
+                    "uIrregularity" to p.float("irregularity"),
                     "uDistortion" to p.float("distortion"),
                     "uCaustics" to if (p.bool("caustics")) 1 else 0,
                     "uAudio" to energy.coerceIn(0f, 1f),

@@ -357,6 +357,7 @@ internal object FxShaders {
         uniform float uDepth;
         uniform float uScale;
         uniform float uRoughness;
+        uniform float uIrregularity;
         uniform float uDistortion;
         uniform int uCaustics;
         uniform float uAudio;
@@ -367,23 +368,81 @@ internal object FxShaders {
         uniform int uOutputAlphaMode;
         uniform int uOutputColorEncoding;
         out vec4 fragColor;
-        float heightAt(vec2 p, float t) {
-            float broad =
-                0.48 * sin(dot(p, vec2(1.0, 0.42)) * uScale + t * 0.73) +
-                0.31 * sin(dot(p, vec2(-0.36, 1.0)) * uScale * 0.83 - t * 0.51) +
-                0.21 * sin(dot(p, vec2(0.72, 0.91)) * uScale * 0.62 + t * 0.37);
-            float chop =
-                0.55 * sin(dot(p, vec2(1.0, 0.18)) * uScale * 2.7 + t * 1.31) *
-                      sin(dot(p, vec2(-0.24, 1.0)) * uScale * 1.8 - t * 0.89);
-            return broad * (1.0 - 0.62 * uRoughness) + chop * uRoughness;
+        float hash21(vec2 p) {
+            vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+            p3 += dot(p3, p3.yzx + 33.33);
+            return fract((p3.x + p3.y) * p3.z);
+        }
+        float valueNoise(vec2 p, out vec2 gradient) {
+            vec2 cell = floor(p);
+            vec2 local = fract(p);
+            vec2 slope = 6.0 * local * (1.0 - local);
+            local = local * local * (3.0 - 2.0 * local);
+            float aa = hash21(cell);
+            float ba = hash21(cell + vec2(1.0, 0.0));
+            float ab = hash21(cell + vec2(0.0, 1.0));
+            float bb = hash21(cell + vec2(1.0, 1.0));
+            float bottom = mix(aa, ba, local.x);
+            float top = mix(ab, bb, local.x);
+            gradient = vec2(
+                mix(ba - aa, bb - ab, local.y) * slope.x,
+                (top - bottom) * slope.y
+            );
+            return mix(bottom, top, local.y);
+        }
+        vec2 waterGradient(vec2 p, float t) {
+            vec2 warpXGradient;
+            vec2 warpYGradient;
+            float warpX = valueNoise(p * 2.2 + vec2(t * 0.11, 3.1), warpXGradient);
+            float warpY = valueNoise(p * 2.7 + vec2(9.2, -t * 0.08), warpYGradient);
+            warpXGradient *= 2.2;
+            warpYGradient *= 2.7;
+            float warpAmount = uIrregularity * (0.16 + 0.1 * uRoughness);
+            vec2 q = p + (vec2(warpX, warpY) - 0.5) * warpAmount;
+
+            vec2 k1 = vec2(1.0, 0.42);
+            vec2 k2 = vec2(-0.36, 1.0);
+            vec2 k3 = vec2(0.72, 0.91);
+            float phase1 = dot(q, k1) * uScale + t * 0.73;
+            float phase2 = dot(q, k2) * uScale * 0.83 - t * 0.51;
+            float phase3 = dot(q, k3) * uScale * 0.62 + t * 0.37;
+            vec2 broadGradient =
+                0.48 * uScale * cos(phase1) * k1 +
+                0.31 * uScale * 0.83 * cos(phase2) * k2 +
+                0.21 * uScale * 0.62 * cos(phase3) * k3;
+
+            vec2 chopK1 = vec2(1.0, 0.18);
+            vec2 chopK2 = vec2(-0.24, 1.0);
+            float chopPhase1 = dot(q, chopK1) * uScale * 2.7 + t * 1.31;
+            float chopPhase2 = dot(q, chopK2) * uScale * 1.8 - t * 0.89;
+            vec2 chopGradient = 0.55 * (
+                uScale * 2.7 * cos(chopPhase1) * sin(chopPhase2) * chopK1 +
+                uScale * 1.8 * sin(chopPhase1) * cos(chopPhase2) * chopK2
+            );
+
+            vec2 mediumNoiseGradient;
+            vec2 fineNoiseGradient;
+            valueNoise(q * uScale * 0.72 + vec2(4.7 + t * 0.12, 12.3 - t * 0.09), mediumNoiseGradient);
+            valueNoise(q * uScale * 2.4 + vec2(-7.9 - t * 0.22, 3.6 + t * 0.17), fineNoiseGradient);
+            vec2 irregularGradient = 0.48 * mediumNoiseGradient * uScale * 0.72
+                                   + 0.28 * uRoughness * fineNoiseGradient * uScale * 2.4;
+            vec2 gradientQ = broadGradient * (1.0 - 0.62 * uRoughness)
+                           + chopGradient * uRoughness
+                           + irregularGradient * uIrregularity;
+
+            vec2 qX = vec2(1.0 + warpAmount * warpXGradient.x, warpAmount * warpXGradient.y);
+            vec2 qY = vec2(warpAmount * warpYGradient.x, 1.0 + warpAmount * warpYGradient.y);
+            return vec2(
+                gradientQ.x * qX.x + gradientQ.y * qY.x,
+                gradientQ.x * qX.y + gradientQ.y * qY.y
+            );
         }
         void main() {
-            vec2 p = vec2(vUv.x, vUv.y * (uInputSize.y / max(1.0, uInputSize.x)));
-            float t = uTime;
-            vec2 eps = 1.0 / max(vec2(1.0), uInputSize);
-            float hx = heightAt(p + vec2(eps.x, 0.0), t) - heightAt(p - vec2(eps.x, 0.0), t);
-            float hy = heightAt(p + vec2(0.0, eps.y), t) - heightAt(p - vec2(0.0, eps.y), t);
-            vec2 gradient = vec2(hx / max(2.0 * eps.x, 0.0001), hy / max(2.0 * eps.y, 0.0001));
+            vec2 inputSize = max(uInputSize, vec2(1.0));
+            float aspect = inputSize.y / inputSize.x;
+            vec2 p = vec2(vUv.x, vUv.y * aspect);
+            vec2 gradient = waterGradient(p, uTime);
+            gradient.y *= aspect;
             float audioScale = 1.0 + clamp(uAudio, 0.0, 1.0);
             vec2 offset = gradient * uDepth * uDistortion * audioScale * 0.12;
             float offsetLength = length(offset);

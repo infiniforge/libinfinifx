@@ -15,6 +15,7 @@
           "waveScale": { "type": "float", "value": 6.0 },
           "waveSpeed": { "type": "float", "value": 0.9 },
           "roughness": { "type": "float", "value": 0.35 },
+          "irregularity": { "type": "float", "value": 0.82 },
           "distortion": { "type": "float", "value": 0.035 },
           "caustics": { "type": "boolean", "value": true },
           "audioGain": { "type": "float", "value": 0.0 }
