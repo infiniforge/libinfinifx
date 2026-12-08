@@ -98,15 +98,18 @@ object BuiltinFx {
             ),
         ),
         FxEffectDescriptor(
-            id = "generator:fire", version = 1, title = "Fire",
-            description = "Independent private heat field rendered as a premultiplied transparent flame layer.",
+            id = "generator:fire", version = 2, title = "Fire",
+            description = "Independent private heat field rendered as a transparent flame layer with real-time audio-lifted buoyancy.",
             category = FxEffectCategory.GENERATOR, inputPorts = emptyList(),
-            metadataInterests = setOf("audio.lowEnergy", "audio.onset"), needsHistory = true, predictablePassCount = 3,
+            metadataInterests = setOf("audio.rms", "audio.peak", "audio.lowEnergy", "audio.midEnergy", "audio.highEnergy", "audio.onset"),
+            needsHistory = true, predictablePassCount = 3,
             parameters = listOf(
                 i("simulationSize", 128, 64, 512, "cells", "Square private heat-field resolution."),
-                f("intensity", 1f, 0f, 2f, description = "Flame brightness and source strength."),
+                f("intensity", 1f, 0f, 2f, description = "Flame brightness and opacity; this does not change plume height."),
+                f("buoyancy", .22f, .05f, .5f, "rise", "Upward heat-field force. Increase this for taller flames without changing their brightness or fuel."),
+                f("audioLift", .8f, 0f, 2f, description = "How much live RMS, peak, frequency-band, and onset activity raises flame buoyancy."),
                 f("cooling", 1.6f, .1f, 8f, "s^-1", "Heat decay rate."),
-                f("audioGain", .8f, 0f, 3f, description = "Optional bass and onset injection gain."),
+                f("audioGain", .8f, 0f, 3f, description = "Optional bass and onset fuel injection; independent from flame height."),
             ),
         ),
         FxEffectDescriptor(

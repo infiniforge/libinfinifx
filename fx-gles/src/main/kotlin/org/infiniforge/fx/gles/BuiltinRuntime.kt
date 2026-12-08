@@ -321,15 +321,29 @@ private class HeatSimulation(
         if (plan.reset) clear()
         val cooling = parameters.float("cooling")
         val audioGain = parameters.float("audioGain")
-        val onset = consumeOnsets(frame, audioGain)
+        val onsetActivity = consumeOnsets(frame)
+        val onsetFuel = (onsetActivity * audioGain).coerceIn(0f, 1f)
         val energy = (frame.audio?.lowEnergy ?: 0f) * audioGain
+        val audio = frame.audio
+        val liveActivity = audio?.let {
+            maxOf(
+                it.rms,
+                it.peak * 0.65f,
+                it.lowEnergy * 0.25f + it.midEnergy * 0.4f + it.highEnergy * 0.35f,
+            ).coerceIn(0f, 1f)
+        } ?: 0f
+        val buoyancy = if (fire) {
+            parameters.float("buoyancy") * (1f + parameters.float("audioLift") * maxOf(liveActivity, onsetActivity))
+        } else {
+            0.10f
+        }
         val seedBits = frame.randomSeed xor (frame.randomSeed ushr 32)
         val seed = (seedBits and 0xffffL).toFloat() / 65535f
         if (!plan.reset) {
             repeat(plan.steps) { step ->
                 val currentRead = read ?: error("Heat read texture unavailable")
                 val currentWrite = write ?: error("Heat write texture unavailable")
-                val burst = if (step == 0) onset else 0f
+                val burst = if (step == 0) onsetFuel else 0f
                 passes.draw(
                     FxShaders.HEAT_STEP, currentWrite.target(), listOf(currentRead.input()), mapOf(
                         "uField" to 0,
@@ -338,6 +352,7 @@ private class HeatSimulation(
                         "uEnergy" to energy.coerceIn(0f, 1f),
                         "uBurst" to burst,
                         "uTurbulence" to parameters["turbulence"].let { (it as? FxParameterValue.FloatValue)?.value ?: 0.18f },
+                        "uBuoyancy" to buoyancy,
                         "uSeed" to seed,
                         "uTime" to ((frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f),
                     ),
@@ -393,12 +408,12 @@ private class HeatSimulation(
         write?.let { passes.clear(it.target(), 0f, .5f, .5f, 0f) }
     }
 
-    private fun consumeOnsets(frame: FxFrameInput, gain: Float): Float {
+    private fun consumeOnsets(frame: FxFrameInput): Float {
         var burst = 0f
         frame.audio?.onsetEvents.orEmpty().forEach { event ->
             if (eventCursor.accept(event.id)) {
                 val age = frame.presentationTimeNanos - event.timestampNanos
-                if (age in 0..250_000_000L) burst = maxOf(burst, event.strength * gain)
+                if (age in 0..250_000_000L) burst = maxOf(burst, event.strength)
             }
         }
         return burst.coerceIn(0f, 1f)

@@ -405,6 +405,7 @@ internal object FxShaders {
         uniform float uEnergy;
         uniform float uBurst;
         uniform float uTurbulence;
+        uniform float uBuoyancy;
         uniform float uSeed;
         uniform float uTime;
         out vec4 fragColor;
@@ -426,7 +427,7 @@ internal object FxShaders {
             float burst = uBurst * exp(-dot((vUv - burstPos) * vec2(1.0, 2.6), (vUv - burstPos) * vec2(1.0, 2.6)) * 180.0);
             float temperature = max(0.0, advected.r * exp(-uCooling * uDt) + (source + burst) * uDt);
             float vx = clamp((advected.g * 2.0 - 1.0) * 0.985 + noise * uTurbulence * uDt * 0.18, -0.08, 0.08);
-            float vy = clamp((advected.b * 2.0 - 1.0) * 0.99 + temperature * uDt * 0.10, -0.02, 0.16);
+            float vy = clamp((advected.b * 2.0 - 1.0) * 0.99 + temperature * uDt * uBuoyancy, -0.02, 0.16);
             fragColor = vec4(clamp(temperature, 0.0, 1.0), vx * 0.5 + 0.5, vy * 0.5 + 0.5, clamp(temperature, 0.0, 1.0));
         }
     """

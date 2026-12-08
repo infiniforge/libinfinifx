@@ -64,7 +64,7 @@ Environment: Termux on Android, Linux aarch64, OpenJDK 21.0.13.1, Gradle 9.7.1 w
 - PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew :fx-core:compileKotlin :fx-gles:assembleDebug :sample:assembleDebug --max-workers=1 --console=plain -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2` — Kotlin compilation, GLES AAR assembly, and sample APK assembly completed.
 - No unit tests or GLSL source syntax checks were run for this update. The Android build compiles the Kotlin strings but does not compile shader source outside the GLES driver. The agent did not run a device visual check.
 - User acceptance: CRT and LCD visualizer filters, including the revised dot/slot/aperture mask choices, were marked accepted by the user after Infinimedia review on 2026-12-07.
-- Audio oscilloscope, parametric-curve, and plasma generators are source additions only; no tests, shader syntax checks, Android build, or device visual review have been run for them.
+- Audio oscilloscope, parametric-curve, plasma, and real-time fire-buoyancy updates are source additions only; no tests, shader syntax checks, Android build, or device visual review have been run for them.
 
 ## Portable coverage
 

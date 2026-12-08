@@ -25,7 +25,7 @@ Connections use from, to, and input; source is the reserved input node ID. Every
 - heat-haze — source → distort:heat-ripple → output.
 - album-art-rotozoom — legacy preset name for source → generic distort:rotozoom → output; optional energy/onset-driven zoom and rotation.
 - kaleidoscope — source → distort:kaleidoscope → output.
-- audio-fire-overlay — source + generator:fire → composite:blend → output.
+- audio-fire-overlay — source + generator:fire → composite:blend → output; live audio activity lifts plume buoyancy independently from fuel gain.
 - lightning-spectrum — optional `AudioFrameMetadata.bands` → full-width `generator:lightning-spectrum` → transparent output layer.
 - audio-oscilloscope — optional signed `AudioFrameMetadata.waveform` → transparent waveform trace; shows an idle line preview when absent.
 - audio-parametric-curve — optional normalized low/mid/high audio energy → transparent animated radial line art.
