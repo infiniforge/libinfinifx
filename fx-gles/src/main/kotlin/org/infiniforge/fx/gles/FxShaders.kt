@@ -432,6 +432,60 @@ internal object FxShaders {
         }
     """
 
+    const val FIRE_STEP = """
+        #version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform sampler2D uField;
+        uniform vec2 uFieldSize;
+        uniform float uDt;
+        uniform float uCooling;
+        uniform float uEnergy;
+        uniform float uBurst;
+        uniform float uTurbulence;
+        uniform float uBuoyancy;
+        uniform float uSeed;
+        uniform float uTime;
+        uniform float uSubstep;
+        out vec4 fragColor;
+        float hash(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21) + uSeed);
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+        }
+        void main() {
+            vec2 texel = 1.0 / max(uFieldSize, vec2(1.0));
+            float tick = floor(uTime * 60.0) + uSubstep;
+            float cellX = floor(vUv.x * uFieldSize.x);
+            float cellY = floor(vUv.y * uFieldSize.y);
+
+            float sway = sin(uTime * 1.7 + vUv.y * 7.0 + uSeed) * 0.55
+                       + sin(uTime * 0.9 - vUv.x * 11.0) * 0.25;
+            float jitter = hash(vec2(cellX + tick, cellY - tick * 0.37)) - 0.5;
+            float lateralDrift = (sway + jitter * 1.6) * uTurbulence * texel.x * 2.0;
+            float riseCells = clamp(1.0 + uBuoyancy * 3.0, 1.0, 3.0);
+            vec2 below = vUv - vec2(lateralDrift, texel.y * riseCells);
+
+            float center = texture(uField, clamp(below, vec2(0.0), vec2(1.0))).r;
+            float left = texture(uField, clamp(below - vec2(texel.x, 0.0), vec2(0.0), vec2(1.0))).r;
+            float right = texture(uField, clamp(below + vec2(texel.x, 0.0), vec2(0.0), vec2(1.0))).r;
+            float deeper = texture(uField, clamp(below - vec2(0.0, texel.y * riseCells), vec2(0.0), vec2(1.0))).r;
+            float heat = center * 0.38 + (left + right) * 0.22 + deeper * 0.18;
+
+            float coolingNoise = hash(vec2(cellX - tick * 0.61, cellY + tick));
+            float cooling = uCooling * uDt * mix(0.25, 1.05, coolingNoise);
+            heat = max(0.0, heat - cooling + jitter * uTurbulence * 0.025);
+
+            float sourceMask = step(vUv.y, texel.y * 1.5);
+            float sourceNoise = hash(vec2(cellX, tick * 1.31));
+            float source = mix(0.38, 1.0, sourceNoise) * clamp(0.72 + uEnergy * 0.5, 0.0, 1.0);
+            float onsetX = hash(vec2(tick, uSeed * 19.0));
+            float onsetJet = uBurst * exp(-pow((vUv.x - onsetX) * 8.0, 2.0));
+            heat = max(heat, sourceMask * max(source, onsetJet));
+            fragColor = vec4(clamp(heat, 0.0, 1.0), 0.5, 0.5, 1.0);
+        }
+    """
+
     const val HEAT_RIPPLE = """
         #version 300 es
         precision highp float;
@@ -470,11 +524,13 @@ internal object FxShaders {
         uniform int uOutputColorEncoding;
         out vec4 fragColor;
         void main() {
-            float h = texture(uField, vUv).r * uIntensity;
-            float alpha = smoothstep(0.025, 0.32, h) * clamp(h * 1.45, 0.0, 1.0);
-            vec3 color = mix(vec3(0.32, 0.015, 0.002), vec3(1.0, 0.12, 0.005), smoothstep(0.05, 0.55, h));
-            color = mix(color, vec3(1.0, 0.76, 0.18), smoothstep(0.45, 0.95, h));
-            color = mix(color, vec3(1.0), smoothstep(0.92, 1.2, h) * 0.32);
+            float heat = texture(uField, vUv).r;
+            float h = clamp(heat * uIntensity, 0.0, 1.2);
+            float alpha = smoothstep(0.025, 0.24, h) * clamp(h * 1.85, 0.0, 1.0);
+            vec3 color = mix(vec3(0.055, 0.001, 0.0), vec3(0.72, 0.018, 0.001), smoothstep(0.015, 0.22, h));
+            color = mix(color, vec3(1.0, 0.11, 0.003), smoothstep(0.18, 0.48, h));
+            color = mix(color, vec3(1.0, 0.66, 0.11), smoothstep(0.48, 0.78, h));
+            color = mix(color, vec3(1.0, 0.96, 0.72), smoothstep(0.82, 1.05, h) * 0.72);
             vec4 linear = vec4(fxSrgbDecode(color) * alpha, alpha);
             fragColor = fxFromLinearPremul(linear, uOutputAlphaMode, uOutputColorEncoding);
         }

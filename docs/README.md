@@ -1,6 +1,6 @@
 # Documentation index
 
-Current maturity: source implementation includes pass-through, compositing, CRT/LCD, water/heat, real-time audio-lifted fire, rotozoom, kaleidoscope, a host-text scroller, and audio visualization generators. Built-in filters and generators are discoverable through fx-core. The current source compiles and assembles the GLES AAR and sample APK; the lightning-spectrum shader still needs source-level syntax and device visual acceptance. The graph effects still need device acceptance; separate stereo GPU/API evidence is recorded in builds and testing.
+Current maturity: source implementation includes pass-through, compositing, CRT/LCD, water/heat, demoscene-style, audio-lifted cellular fire, rotozoom, kaleidoscope, a host-text scroller, and audio visualization generators. Built-in filters and generators are discoverable through fx-core. Earlier recorded builds compiled the GLES AAR and sample APK; the latest lightning-spectrum, audio-generator, and cellular-fire shader changes still need source-level syntax and device visual acceptance. The graph effects still need device acceptance; separate stereo GPU/API evidence is recorded in builds and testing.
 
 - [Architecture](architecture.md) — modules, graph execution, state ownership, and design limits.
 - [Stereoscopic images](stereoscopic-images.md) — stereo conversion, tilt viewing, emulator detection and frame capture.

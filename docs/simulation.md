@@ -2,9 +2,9 @@
 
 Simulation state belongs to a graph node runtime. Two heat-ripple/fire nodes receive separate RGBA8 texture pairs and independent clocks even when they use the same effect ID. There is no shared heat singleton, wind field, lightning field, or cross-effect mutation API.
 
-## Heat field
+## Heat-ripple field
 
-The simulation uses two private RGBA8 textures at a square 64–512 resolution (default 128). Channels are:
+Heat-ripple uses two private RGBA8 textures at a square 64–512 resolution (default 128). Channels are:
 
 - R: nonnegative temperature/energy in [0,1].
 - G: encoded horizontal velocity, where .5 is zero and values near 0/1 encode bounded negative/positive drift.
@@ -19,13 +19,15 @@ Each fixed step uses a stable advection/cooling approximation:
     velocityX = clamp(dampedVelocityX + seededNoise * turbulence * dt, -0.08, 0.08)
     velocityY = clamp(dampedVelocityY + temperature * buoyancy * dt, -0.02, 0.16)
 
-The source is a bounded band at the lower edge with seeded variation across vents. Heat is advected upward, cools exponentially, and clamps to finite RGBA8 ranges. The current implementation has no explicit diffusion solver or smoke channel; the A channel is reserved for a future density field. Edges clamp to the field boundary.
+Heat-ripple uses a bounded source band at the lower edge with seeded variation across vents. Heat is advected upward, cools exponentially, and clamps to finite RGBA8 ranges. This heat-ripple model has no explicit diffusion solver or smoke channel; the A channel is reserved for a future density field. Edges clamp to the field boundary.
 
 Steps are 1/60 second. Fractional time is accumulated; at most four steps run per render. A backwards/repeated timestamp resets history. A gap above 500 ms clears the field and skips catch-up instead of integrating a large delta. Hosts should supply a monotonic presentation/render clock. SEEK, TRACK_CHANGED, PAUSED, RESUMED, SOURCE_RESIZED, and RESET can be delivered through resetHistory.
 
-Audio lowEnergy raises the base fuel source by audioGain. A unique onset event ID no older than 250 ms injects a bounded one-step fuel burst. Fire has an independent buoyancy parameter that controls upward velocity, so plume height can change without raising brightness or fuel. Its audioLift parameter uses live RMS, peak, low/mid/high band levels and fresh onset strength to raise that buoyancy each frame; this response is independent of audioGain. Each node runtime uses its own FxEventCursor, so reusing one metadata snapshot does not retrigger fuel bursts or onset lifts; resetHistory clears that cursor. Missing audio means autonomous low-level source injection and the configured base buoyancy; it does not disable the effect.
+Audio lowEnergy raises heat-ripple's source and fire's randomized flame source through audioGain. A unique onset event ID no older than 250 ms injects a bounded one-step fuel burst; Fire places that burst in a short-lived source jet. Fire uses a separate cellular heat update: every fixed step samples a weighted group of cells below, applies cooling, and adds time-varying horizontal sway and per-cell flicker. The changing lower source row feeds irregular tongues upward, then a warm color ramp renders the heat field as a transparent layer.
 
-Heat-ripple samples neighboring R values and uses the central difference as a UV displacement vector. It refracts the connected image input; missing image input is an error, never a false-color replacement. Fire maps the same private numerical field to a transparent warm palette. It does not depend on a heat-ripple or another fire node.
+Fire's buoyancy parameter controls how far heat advances upward each step, so plume height can change without raising brightness or fuel. Its audioLift parameter uses live RMS, peak, low/mid/high band levels and fresh onset strength to increase that rise each frame, independently from audioGain. Its turbulence parameter controls lateral breakup and flicker. Each node runtime uses its own FxEventCursor, so reusing one metadata snapshot does not retrigger fuel bursts or onset lifts; resetHistory clears that cursor. Without audio, the randomized source continues at base heat and rise, so the effect remains animated.
+
+Heat-ripple samples its advected field's neighboring R values and uses the central difference as a UV displacement vector. It refracts the connected image input; missing image input is an error, never a false-color replacement. Fire owns a separate cellular heat field and does not depend on a heat-ripple or another fire node.
 
 ## Water surface
 

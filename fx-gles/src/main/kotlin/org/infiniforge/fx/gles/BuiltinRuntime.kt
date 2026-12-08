@@ -344,8 +344,23 @@ private class HeatSimulation(
                 val currentRead = read ?: error("Heat read texture unavailable")
                 val currentWrite = write ?: error("Heat write texture unavailable")
                 val burst = if (step == 0) onsetFuel else 0f
-                passes.draw(
-                    FxShaders.HEAT_STEP, currentWrite.target(), listOf(currentRead.input()), mapOf(
+                val stepShader = if (fire) FxShaders.FIRE_STEP else FxShaders.HEAT_STEP
+                val stepUniforms = if (fire) {
+                    mapOf(
+                        "uField" to 0,
+                        "uFieldSize" to floatArrayOf(size.toFloat(), size.toFloat()),
+                        "uDt" to plan.stepSeconds,
+                        "uCooling" to cooling,
+                        "uEnergy" to energy.coerceIn(0f, 1f),
+                        "uBurst" to burst,
+                        "uTurbulence" to parameters.float("turbulence"),
+                        "uBuoyancy" to buoyancy,
+                        "uSeed" to seed,
+                        "uTime" to ((frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f),
+                        "uSubstep" to step.toFloat(),
+                    )
+                } else {
+                    mapOf(
                         "uField" to 0,
                         "uDt" to plan.stepSeconds,
                         "uCooling" to cooling,
@@ -355,8 +370,9 @@ private class HeatSimulation(
                         "uBuoyancy" to buoyancy,
                         "uSeed" to seed,
                         "uTime" to ((frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f),
-                    ),
-                )
+                    )
+                }
+                passes.draw(stepShader, currentWrite.target(), listOf(currentRead.input()), stepUniforms)
                 val oldRead = read
                 read = write
                 write = oldRead
