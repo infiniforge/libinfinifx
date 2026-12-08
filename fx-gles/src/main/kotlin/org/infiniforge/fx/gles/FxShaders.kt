@@ -383,12 +383,17 @@ internal object FxShaders {
             vec2 eps = 1.0 / max(vec2(1.0), uInputSize);
             float hx = heightAt(p + vec2(eps.x, 0.0), t) - heightAt(p - vec2(eps.x, 0.0), t);
             float hy = heightAt(p + vec2(0.0, eps.y), t) - heightAt(p - vec2(0.0, eps.y), t);
+            vec2 gradient = vec2(hx / max(2.0 * eps.x, 0.0001), hy / max(2.0 * eps.y, 0.0001));
             float audioScale = 1.0 + clamp(uAudio, 0.0, 1.0);
-            vec2 offset = vec2(hx, hy) * uDepth * uDistortion * audioScale * 3.0;
+            vec2 offset = gradient * uDepth * uDistortion * audioScale * 0.12;
+            float offsetLength = length(offset);
+            float maxOffset = uDistortion * audioScale;
+            if (offsetLength > maxOffset && offsetLength > 0.0) offset *= maxOffset / offsetLength;
             vec2 uv = clamp(vUv + offset, vec2(0.001), vec2(0.999));
             vec4 color = fxToLinearPremul(texture(uInput, fxMapUv(uv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
             if (uCaustics == 1) {
-                float glint = pow(clamp(abs(hx * hy) * 18.0, 0.0, 1.0), 2.0) * 0.08;
+                float glint = pow(clamp(abs(gradient.x * gradient.y) * 0.025, 0.0, 1.0), 2.0)
+                            * 0.08 * uDepth * clamp(uDistortion / 0.035, 0.0, 1.0);
                 color.rgb += glint * color.a;
             }
             fragColor = fxFromLinearPremul(color, uOutputAlphaMode, uOutputColorEncoding);
@@ -507,8 +512,11 @@ internal object FxShaders {
             float r = texture(uField, vUv + vec2(e.x, 0.0)).r;
             float d = texture(uField, vUv - vec2(0.0, e.y)).r;
             float u = texture(uField, vUv + vec2(0.0, e.y)).r;
-            vec2 gradient = vec2(r - l, u - d);
-            vec2 uv = clamp(vUv + gradient * uRefraction * vec2(16.0, 10.0), vec2(0.001), vec2(0.999));
+            vec2 gradient = vec2(r - l, u - d) * uFieldSize * 0.5;
+            vec2 offset = gradient * uRefraction * 0.32;
+            float offsetLength = length(offset);
+            if (offsetLength > uRefraction && offsetLength > 0.0) offset *= uRefraction / offsetLength;
+            vec2 uv = clamp(vUv + offset, vec2(0.001), vec2(0.999));
             vec4 image = fxToLinearPremul(texture(uInput, fxMapUv(uv, uUvRect0, uOrientation0)), uAlphaMode0, uColorEncoding0);
             fragColor = fxFromLinearPremul(image, uOutputAlphaMode, uOutputColorEncoding);
         }

@@ -14,7 +14,7 @@
           "simulationSize": { "type": "int", "value": 128 },
           "cooling": { "type": "float", "value": 1.8 },
           "turbulence": { "type": "float", "value": 0.35 },
-          "refraction": { "type": "float", "value": 0.018 },
+          "refraction": { "type": "float", "value": 0.035 },
           "audioGain": { "type": "float", "value": 0.6 }
         }
       }

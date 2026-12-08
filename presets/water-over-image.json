@@ -12,10 +12,10 @@
         "enabled": true,
         "parameters": {
           "depth": { "type": "float", "value": 0.42 },
-          "waveScale": { "type": "float", "value": 8.0 },
-          "waveSpeed": { "type": "float", "value": 0.7 },
+          "waveScale": { "type": "float", "value": 6.0 },
+          "waveSpeed": { "type": "float", "value": 0.9 },
           "roughness": { "type": "float", "value": 0.35 },
-          "distortion": { "type": "float", "value": 0.012 },
+          "distortion": { "type": "float", "value": 0.035 },
           "caustics": { "type": "boolean", "value": true },
           "audioGain": { "type": "float", "value": 0.0 }
         }

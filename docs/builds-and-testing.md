@@ -129,3 +129,9 @@ to an EGL loader (Mesa software rendering is suitable).
 `test-stereo-android.sh` requires Android's `app_process` and the built debug APK;
 `INFINIFX_APP_PROCESS` can override its path. These optional GPU tests do not
 change the standalone build requirements.
+
+
+## Water and heat refraction visibility correction (2026-12-07)
+
+- PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew :fx-core:compileKotlin :fx-gles:assembleDebug --no-daemon --max-workers=1 --console=plain -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2` — fx-core Kotlin compilation and GLES AAR assembly completed.
+- No unit tests or separate GLSL syntax check were run. The new shader gradients still need GLES-driver and on-device visual review.
