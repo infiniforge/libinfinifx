@@ -108,7 +108,7 @@ object BuiltinFx {
                 f("intensity", 1f, 0f, 2f, description = "Flame brightness and opacity; this does not change plume height."),
                 f("buoyancy", .22f, .05f, .5f, "rise", "Vertical heat-propagation rate. Increase this for taller flames without changing brightness or fuel."),
                 f("audioLift", .8f, 0f, 2f, description = "How much live RMS, peak, frequency-band, and onset activity increases flame rise."),
-                f("turbulence", .65f, 0f, 1f, description = "Side-to-side breakup and flicker as hot cells rise."),
+                f("turbulence", 1f, 0f, 1f, description = "Side-to-side breakup and flicker as hot cells rise."),
                 f("cooling", 1.6f, .1f, 8f, "s^-1", "Heat decay rate."),
                 f("audioGain", .8f, 0f, 3f, description = "Optional bass and onset fuel injection; independent from flame height."),
             ),

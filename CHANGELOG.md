@@ -13,7 +13,7 @@
 - Add source fallback for unconnected built-in filter inputs and blend bases; explicit links continue to select the previous chain output.
 - Add full-width `generator:lightning-spectrum` with an original animated lightning shader, normalized 16-band input, an idle preview, and an alpha-compositable preset.
 - Add generic `generator:oscilloscope`, `generator:parametric-curve`, and `generator:plasma` visuals; carry bounded signed waveform samples through audio frame metadata.
-- Replace the static fire field update with a demoscene-style cellular heat propagation pass, randomized source row, lateral turbulence, and a warm transparent palette; live RMS, peak, bands and onsets lift rise independently from brightness and fuel gain.
+- Replace the static fire field update with a demoscene-style cellular heat propagation pass, randomized source row, maximum-default lateral turbulence, and a warm transparent palette; live RMS, peak, bands and onsets lift rise independently from brightness and fuel gain.
 
 - Add registry-backed `BuiltinFx.availableFilters` and `availableGenerators` lists.
 - Add host-supplied `FxTextInput` and `generator:text-scroller` with configurable font family, angle, size, scroll speed, and timed title overlays.
