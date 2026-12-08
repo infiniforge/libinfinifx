@@ -87,13 +87,13 @@ object BuiltinFx {
         ),
         FxEffectDescriptor(
             id = "distort:heat-ripple", version = 1, title = "Heat ripple",
-            description = "An animated low-resolution heat field produces a visible, bounded heat-haze warp of the connected image.",
+            description = "An evolving heat field and moving, multiscale shimmer noise refract the connected image with bounded heat-haze distortion.",
             category = FxEffectCategory.TRANSFORMER, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
             metadataInterests = setOf("audio.lowEnergy", "audio.onset"), needsHistory = true, predictablePassCount = 3,
             parameters = listOf(
                 i("simulationSize", 128, 64, 512, "cells", "Square private heat-field resolution."),
                 f("cooling", 1.8f, .1f, 8f, "s^-1", "Heat decay rate."),
-                f("turbulence", .35f, 0f, 1f, description = "Bounded seeded lateral variation."),
+                f("turbulence", .35f, 0f, 1f, description = "Controls how irregularly the moving heat shimmer breaks up."),
                 f("refraction", .035f, 0f, .08f, "UV", "Maximum image displacement."),
                 f("audioGain", .6f, 0f, 3f, description = "Optional bass and onset injection gain."),
             ),

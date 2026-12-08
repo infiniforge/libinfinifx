@@ -27,7 +27,7 @@ Audio lowEnergy raises heat-ripple's source and fire's randomized flame source t
 
 Fire's buoyancy parameter controls how far heat advances upward each step, so plume height can change without raising brightness or fuel. Its audioLift parameter uses live RMS, peak, low/mid/high band levels and fresh onset strength to increase that rise each frame, independently from audioGain. Its turbulence parameter controls lateral breakup and flicker. Each node runtime uses its own FxEventCursor, so reusing one metadata snapshot does not retrigger fuel bursts or onset lifts; resetHistory clears that cursor. Without audio, the randomized source continues at base heat and rise, so the effect remains animated.
 
-Heat-ripple samples neighboring R values, scales the central difference by field resolution to get a normalized image-space gradient, and clamps its UV displacement to the refraction parameter. It refracts the connected image input; missing image input is an error, never a false-color replacement. Fire owns a separate cellular heat field and does not depend on a heat-ripple or another fire node.
+Heat-ripple combines the simulated temperature gradient with an aspect-correct, moving multiscale noise gradient. The field makes the shimmer stronger around the lower heat plume; the moving noise keeps refraction visible while the low-resolution simulation evolves. UV displacement is clamped to the refraction parameter. It refracts the connected image input; missing image input is an error, never a false-color replacement. Fire owns a separate cellular heat field and does not depend on a heat-ripple or another fire node.
 
 ## Water surface
 

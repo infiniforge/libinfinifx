@@ -141,3 +141,8 @@ change the standalone build requirements.
 
 - PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew :fx-core:compileKotlin :fx-gles:assembleDebug --no-daemon --max-workers=1 --console=plain -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2` — fx-core compilation and GLES AAR assembly completed.
 - No unit tests or separate GLSL syntax check were run. Water appearance and GPU cost remain to be reviewed on device.
+
+## Heat-ripple visibility update (2026-12-08)
+
+- PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew :fx-core:compileKotlin :fx-gles:assembleDebug --no-daemon --max-workers=1 --console=plain -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2` — Kotlin compilation and GLES AAR assembly completed.
+- No unit tests or separate GLSL syntax check were run for this update. On-device shader compilation and visual confirmation remain pending.

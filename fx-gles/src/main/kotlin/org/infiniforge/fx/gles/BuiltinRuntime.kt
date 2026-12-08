@@ -395,7 +395,10 @@ private class HeatSimulation(
                 "uInput" to 0,
                 "uField" to 1,
                 "uFieldSize" to floatArrayOf(size.toFloat(), size.toFloat()),
+                "uOutputSize" to floatArrayOf(output.width.toFloat(), output.height.toFloat()),
                 "uRefraction" to parameters.float("refraction"),
+                "uTurbulence" to parameters.float("turbulence"),
+                "uTime" to ((frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f),
             ))
         }
     }

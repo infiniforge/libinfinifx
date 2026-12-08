@@ -557,7 +557,10 @@ internal object FxShaders {
         uniform sampler2D uInput;
         uniform sampler2D uField;
         uniform vec2 uFieldSize;
+        uniform vec2 uOutputSize;
         uniform float uRefraction;
+        uniform float uTurbulence;
+        uniform float uTime;
         uniform int uAlphaMode0;
         uniform int uColorEncoding0;
         uniform vec4 uUvRect0;
@@ -565,14 +568,73 @@ internal object FxShaders {
         uniform int uOutputAlphaMode;
         uniform int uOutputColorEncoding;
         out vec4 fragColor;
+        float heatHash(vec2 p) {
+            vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+            p3 += dot(p3, p3.yzx + 33.33);
+            return fract((p3.x + p3.y) * p3.z);
+        }
+        float heatNoise(vec2 p, out vec2 gradient) {
+            vec2 cell = floor(p);
+            vec2 local = fract(p);
+            vec2 slope = 6.0 * local * (1.0 - local);
+            local = local * local * (3.0 - 2.0 * local);
+            float aa = heatHash(cell);
+            float ba = heatHash(cell + vec2(1.0, 0.0));
+            float ab = heatHash(cell + vec2(0.0, 1.0));
+            float bb = heatHash(cell + vec2(1.0, 1.0));
+            float bottom = mix(aa, ba, local.x);
+            float top = mix(ab, bb, local.x);
+            gradient = vec2(
+                mix(ba - aa, bb - ab, local.y) * slope.x,
+                (top - bottom) * slope.y
+            );
+            return mix(bottom, top, local.y);
+        }
+        vec2 heatShimmerGradient(vec2 p, float time) {
+            vec2 warpXGradient;
+            vec2 warpYGradient;
+            float warpX = heatNoise(p * vec2(2.4, 1.6) + vec2(time * 0.13, 4.7), warpXGradient);
+            float warpY = heatNoise(p * vec2(1.7, 2.1) + vec2(8.2, -time * 0.11), warpYGradient);
+            warpXGradient *= vec2(2.4, 1.6);
+            warpYGradient *= vec2(1.7, 2.1);
+            float warpAmount = 0.22 + 0.28 * uTurbulence;
+            vec2 q = p + (vec2(warpX, warpY) - 0.5) * warpAmount;
+
+            vec2 broadGradient;
+            vec2 fineGradient;
+            heatNoise(q * vec2(8.0, 4.2) + vec2(3.4, -time * 1.25), broadGradient);
+            heatNoise(q * vec2(17.0, 9.0) + vec2(-11.2, time * 2.0), fineGradient);
+            broadGradient *= vec2(8.0, 4.2);
+            fineGradient *= vec2(17.0, 9.0);
+            vec2 gradientQ = broadGradient * 0.72 + fineGradient * (0.28 * uTurbulence);
+            vec2 qX = vec2(1.0 + warpAmount * warpXGradient.x, warpAmount * warpXGradient.y);
+            vec2 qY = vec2(warpAmount * warpYGradient.x, 1.0 + warpAmount * warpYGradient.y);
+            return vec2(
+                gradientQ.x * qX.x + gradientQ.y * qY.x,
+                gradientQ.x * qX.y + gradientQ.y * qY.y
+            );
+        }
         void main() {
             vec2 e = 1.0 / max(uFieldSize, vec2(1.0));
             float l = texture(uField, vUv - vec2(e.x, 0.0)).r;
             float r = texture(uField, vUv + vec2(e.x, 0.0)).r;
             float d = texture(uField, vUv - vec2(0.0, e.y)).r;
             float u = texture(uField, vUv + vec2(0.0, e.y)).r;
-            vec2 gradient = vec2(r - l, u - d) * uFieldSize * 0.5;
-            vec2 offset = gradient * uRefraction * 0.32;
+            float temperature = texture(uField, vUv).r;
+            vec2 heatGradient = vec2(r - l, u - d) * uFieldSize * 0.5;
+            float aspect = max(uOutputSize.y, 1.0) / max(uOutputSize.x, 1.0);
+            vec2 p = vec2(vUv.x, vUv.y * aspect);
+            vec2 shimmerGradient = heatShimmerGradient(p, uTime);
+            shimmerGradient.y *= aspect;
+
+            float bottomPlume = 1.0 - smoothstep(0.12, 0.92, vUv.y);
+            float simulatedHeat = smoothstep(0.004, 0.09, temperature);
+            float heatCoverage = clamp(0.24 + bottomPlume * 0.48 + simulatedHeat * 0.55, 0.0, 1.0);
+            float turbulence = 0.35 + 0.65 * uTurbulence;
+            vec2 gradient = (shimmerGradient * 0.78 + heatGradient * 0.22)
+                          * heatCoverage * turbulence;
+            gradient.y *= 0.42;
+            vec2 offset = gradient * uRefraction * 0.12;
             float offsetLength = length(offset);
             if (offsetLength > uRefraction && offsetLength > 0.0) offset *= uRefraction / offsetLength;
             vec2 uv = clamp(vUv + offset, vec2(0.001), vec2(0.999));
@@ -580,7 +642,6 @@ internal object FxShaders {
             fragColor = fxFromLinearPremul(image, uOutputAlphaMode, uOutputColorEncoding);
         }
     """
-
     const val FIRE = """
         #version 300 es
         precision highp float;
