@@ -300,8 +300,8 @@ internal object FxShaders {
         }
         void main() {
             float breathing = 1.0 + uZoomPulse * sin(uTime * 0.73);
-            float zoom = max(0.15, uZoom * breathing + uAudioPulse * 0.28);
-            float angle = uTime * (uRotationSpeed + uAudioPulse * 0.45) + uAudioPulse * 0.16;
+            float zoom = max(0.15, uZoom * breathing + uAudioPulse * 0.20);
+            float angle = uTime * uRotationSpeed;
             float c = cos(angle);
             float s = sin(angle);
             vec2 p = (vUv - vec2(0.5)) * zoom;

@@ -18,9 +18,8 @@ internal class BuiltinRuntime(
     } else null
     private var waterTimeSeconds = 0f
     private var rotozoomTimeSeconds = 0f
-    private val rotozoomEventCursor = FxEventCursor()
-    private var rotozoomEventTimestampNanos = -1L
-    private var rotozoomEventStrength = 0f
+    private var rotozoomSmoothedBass = 0f
+    private var rotozoomBeatMix = 0f
     private val textScrollerTextures: TextScrollerTextures? =
         if (effectId == "generator:text-scroller") TextScrollerTextures(surfaces) else null
     private var textScrollTimeSeconds = 0f
@@ -87,17 +86,23 @@ internal class BuiltinRuntime(
             "distort:rotozoom" -> {
                 val p = parameters
                 rotozoomTimeSeconds = (rotozoomTimeSeconds + frame.deltaTimeSeconds.coerceIn(0f, 0.1f)) % 600f
-                frame.audio?.onsetEvents.orEmpty().forEach { event ->
-                    if (rotozoomEventCursor.accept(event.id)) {
-                        rotozoomEventTimestampNanos = event.timestampNanos
-                        rotozoomEventStrength = event.strength
-                    }
-                }
-                val eventAge = if (rotozoomEventTimestampNanos < 0L) Float.POSITIVE_INFINITY else
-                    (frame.presentationTimeNanos - rotozoomEventTimestampNanos).coerceAtLeast(0L) / 1_000_000_000f
-                val onsetPulse = if (eventAge <= 0.45f) rotozoomEventStrength * kotlin.math.exp(-eventAge * 7.5f) else 0f
-                val energy = maxOf(frame.audio?.rms ?: 0f, (frame.audio?.lowEnergy ?: 0f) * 0.85f)
-                val audioPulse = (maxOf(onsetPulse, energy * 0.55f) * p.float("audioGain")).coerceIn(0f, 1f)
+                val deltaSeconds = frame.deltaTimeSeconds.coerceIn(0f, 0.1f)
+                val bass = frame.audio?.lowEnergy ?: 0f
+                val attackSeconds = 0.10f
+                val releaseSeconds = 0.36f
+                val responseSeconds = if (bass > rotozoomSmoothedBass) attackSeconds else releaseSeconds
+                val smoothing = 1f - kotlin.math.exp(-deltaSeconds / responseSeconds)
+                rotozoomSmoothedBass += (bass - rotozoomSmoothedBass) * smoothing
+                val beatPhase = frame.audio?.beatPhase
+                val beatTarget = if (beatPhase == null) 0f else 1f
+                val beatMixSeconds = if (beatTarget > rotozoomBeatMix) 0.8f else 0.35f
+                val beatMixSmoothing = 1f - kotlin.math.exp(-deltaSeconds / beatMixSeconds)
+                rotozoomBeatMix += (beatTarget - rotozoomBeatMix) * beatMixSmoothing
+                val beatPulse = beatPhase?.let {
+                    0.5f + 0.5f * kotlin.math.cos(it * (2f * Math.PI.toFloat()))
+                } ?: 0f
+                val combinedPulse = rotozoomSmoothedBass * (1f - rotozoomBeatMix) + beatPulse * rotozoomBeatMix
+                val audioPulse = (combinedPulse * p.float("audioGain")).coerceIn(0f, 1f)
                 val edge = when (p.enum("edgeMode")) { "repeat" -> 1; "mirror" -> 2; else -> 0 }
                 passes.draw(FxShaders.ROTOZOOM, output, listOf(image ?: error("Missing image input")), mapOf(
                     "uInput" to 0,
@@ -282,9 +287,8 @@ internal class BuiltinRuntime(
 
     override fun reset(reason: FxDiscontinuity) {
         heat?.reset(reason)
-        rotozoomEventCursor.reset()
-        rotozoomEventTimestampNanos = -1L
-        rotozoomEventStrength = 0f
+        rotozoomSmoothedBass = 0f
+        rotozoomBeatMix = 0f
         if (reason != FxDiscontinuity.PAUSED) {
             waterTimeSeconds = 0f
             rotozoomTimeSeconds = 0f

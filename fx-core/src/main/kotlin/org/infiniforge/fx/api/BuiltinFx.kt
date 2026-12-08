@@ -47,14 +47,14 @@ object BuiltinFx {
         ),
         FxEffectDescriptor(
             id = "distort:rotozoom", version = 1, title = "Rotozoom",
-            description = "Continuously rotates and zooms a connected image; optional normalized RMS/onset response shifts zoom and rotation.",
+            description = "Continuously rotates a connected image at a steady speed; optional beat phase gently pulses zoom, with smoothed bass energy as a fallback.",
             category = FxEffectCategory.TRANSFORMER, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
-            metadataInterests = setOf("audio.rms", "audio.lowEnergy", "audio.onset"),
+            metadataInterests = setOf("audio.lowEnergy", "audio.bpm", "audio.beatPhase"),
             parameters = listOf(
                 f("zoom", 1.08f, .5f, 2.5f, description = "Base image scale around the center."),
                 f("zoomPulse", .16f, 0f, .6f, description = "Autonomous zoom breathing amount."),
                 f("rotationSpeed", .32f, -4f, 4f, "rad/s", "Continuous rotation speed."),
-                f("audioGain", .65f, 0f, 2f, description = "Optional RMS, bass and onset response; zero disables it."),
+                f("audioGain", .65f, 0f, 2f, description = "Amount of beat-synced zoom pulse; smoothed bass response is used when beat phase is unavailable. Zero disables it."),
                 e("edgeMode", "mirror", listOf("clamp", "repeat", "mirror"), "Sampling behavior outside the transformed image."),
             ),
         ),
