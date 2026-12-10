@@ -45,6 +45,21 @@ internal object LightningSpectrumShader {
                           + .15 * angularNoise(t, 43.0, seed + 62.0));
         }
 
+        float segmentDistance(vec2 point, vec2 a, vec2 b) {
+            vec2 segment = b - a;
+            float along = clamp(dot(point - a, segment) / max(dot(segment, segment), .0001), 0.0, 1.0);
+            return distance(point, a + segment * along);
+        }
+
+        const float traceSegments = 48.0;
+
+        float traceX(float t, float seed) {
+            float segment = t * traceSegments;
+            float low = floor(segment);
+            return mix(channel(low / traceSegments, seed),
+                       channel(min(low + 1.0, traceSegments) / traceSegments, seed), fract(segment));
+        }
+
         // Returns linear-light premultiplied coverage of a channel segment and its halo.
         vec4 light(float distancePx, float radius, float strength, float white, float haloSize, vec3 color) {
             float core = (1.0 - smoothstep(max(0.0, radius - .65), radius + .65, distancePx)) * strength;
@@ -72,18 +87,24 @@ internal object LightningSpectrumShader {
 
             float seed = uSeed[slot];
             float onPath = clamp(t, 0.0, reach);
-            float x = channel(onPath, seed) * spread;
-            float nearby = clamp(onPath + (onPath < .5 ? .004 : -.004), 0.0, 1.0);
-            float slope = (channel(nearby, seed) * spread - x) / max(.5, abs(nearby - onPath) * lengthPx);
-            float distancePx = length(vec2((across - x) * inversesqrt(1.0 + slope * slope),
-                                            (t - onPath) * lengthPx));
+            vec2 point = vec2(along, across);
+            float segment = min(floor(onPath * traceSegments), traceSegments - 1.0);
+            float distancePx = 1e10;
+            vec2 previous = vec2(0.0);
+            for (int vertex = -1; vertex <= 2; ++vertex) {
+                float at = clamp((segment + float(vertex)) / traceSegments, 0.0, reach);
+                float x = at == reach ? traceX(at, seed) : channel(at, seed);
+                vec2 current = vec2(at * lengthPx, x * spread);
+                if (vertex > -1) distancePx = min(distancePx, segmentDistance(point, previous, current));
+                previous = current;
+            }
             float front = uReturn[slot];
             float lit = step(front - .003, onPath);
             float pulse = lit * uFlash[slot];
             float heat = uAfterglow[slot] * mix(lit, 1.0, step(front, .001));
             float leaderTip = exp(-abs(t - reach) * 35.0) * (1.0 - step(.999, reach));
-            float leader = .10 * (1.0 - step(.999, reach) * lit);
-            float strength = clamp(leader + .12 * leaderTip +
+            float leader = .16 * (1.0 - step(.999, reach) * lit);
+            float strength = clamp(leader + .14 * leaderTip +
                                    .49 * heat + pulse, 0.0, 1.0);
             float width = mix(.66, 1.7, pulse) * mix(.73, 1.0, 1.0 - onPath * onPath);
             vec4 result = light(distancePx, width, strength, pulse, haloSize, color);
@@ -96,13 +117,15 @@ internal object LightningSpectrumShader {
                 if (reach < root || forkT <= 0.0 || forkT >= 1.0) continue;
                 float side = noisePoint(b + 23.0, seed) < 0.0 ? -1.0 : 1.0;
                 float forkSpread = spread * (1.0 + .32 * noisePoint(b + 39.0, seed));
-                float forkX = channel(root, seed) * spread +
+                float forkX = traceX(root, seed) * spread +
                     forkSpread * (side * forkT + .45 * channel(forkT, seed + b * 11.0 + 89.0));
                 float revealed = smoothstep(forkT - .08, forkT + .08, (reach - root) / span);
                 float taper = (1.0 - forkT) * revealed;
                 float branchPulse = uFlash[slot] * step(front, root);
                 float branchLight = taper * (.22 * strength + .43 * branchPulse);
-                vec4 fork = light(abs(across - forkX), .75, branchLight, branchPulse * .5, haloSize * .64, color);
+                float forkSlope = forkSpread / max(1.0, span * lengthPx);
+                float forkDistance = abs(across - forkX) * inversesqrt(1.0 + forkSlope * forkSlope);
+                vec4 fork = light(forkDistance, .8, branchLight, branchPulse * .5, haloSize * .64, color);
                 result += fork * (1.0 - result.a);
             }
             return result;
