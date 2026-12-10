@@ -25,11 +25,14 @@ object BuiltinFx {
             category = FxEffectCategory.TRANSFORMER, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
         ),
         FxEffectDescriptor(
-            id = "color:hue-shift", version = 1, title = "Hue shift",
-            description = "Rotates the hue of the preceding image while preserving saturation, value, and transparency.",
+            id = "color:hue-shift", version = 2, title = "Hue shift",
+            description = "Shifts or continuously cycles the hue of the preceding image while preserving saturation, value, and transparency.",
             category = FxEffectCategory.TRANSFORMER, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
+            needsHistory = true,
             parameters = listOf(
-                i("degrees", 0, -180, 180, "degrees", "Rotate hues around the color wheel. Zero is neutral."),
+                i("degrees", 0, -180, 180, "degrees", "Fixed hue offset and starting angle for Auto rotate."),
+                b("autoRotate", false, "Continuously cycle hue around the color wheel."),
+                i("rotationSpeed", 60, -360, 360, "degrees/s", "Auto rotate speed. Negative values reverse direction. Zero holds the current angle."),
             ),
         ),
         FxEffectDescriptor(

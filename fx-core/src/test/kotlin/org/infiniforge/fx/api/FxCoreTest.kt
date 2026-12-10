@@ -73,15 +73,21 @@ class FxCoreTest {
 
     @Test fun hueShiftAcceptsGeneratorInputAndValidatesItsAngle() {
         val hueShift = BuiltinFx.byId.getValue("color:hue-shift")
-        assertEquals(FxParameterValue.IntValue(0),
-            FxGraphValidator.validateParameters(hueShift, emptyMap()).getValue("degrees"))
+        val defaults = FxGraphValidator.validateParameters(hueShift, emptyMap())
+        assertEquals(FxParameterValue.IntValue(0), defaults.getValue("degrees"))
+        assertEquals(FxParameterValue.BoolValue(false), defaults.getValue("autoRotate"))
+        assertEquals(FxParameterValue.IntValue(60), defaults.getValue("rotationSpeed"))
         assertFailsWith<FxGraphValidationException> {
             FxGraphValidator.validateParameters(hueShift, mapOf("degrees" to FxParameterValue.IntValue(181)))
         }
         val graph = FxGraph(
             "recolored-bolt",
             listOf(FxNode("bolt", "generator:lightning-bolt"),
-                FxNode("hue", hueShift.id, mapOf("degrees" to FxParameterValue.IntValue(-120)))),
+                FxNode("hue", hueShift.id, mapOf(
+                    "degrees" to FxParameterValue.IntValue(-120),
+                    "autoRotate" to FxParameterValue.BoolValue(true),
+                    "rotationSpeed" to FxParameterValue.IntValue(-180),
+                ))),
             listOf(FxConnection("bolt", "hue", "image")),
             "hue",
         )

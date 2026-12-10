@@ -21,6 +21,7 @@ internal class BuiltinRuntime(
             LightningRuntime(effectId, passes)
         else -> null
     }
+    private var hueRotationTurns = 0f
     private var waterTimeSeconds = 0f
     private var rotozoomTimeSeconds = 0f
     private var rotozoomSmoothedBass = 0f
@@ -39,10 +40,14 @@ internal class BuiltinRuntime(
         when (effectId) {
             "core:passthrough" -> passes.draw(FxShaders.COPY, output, listOf(image ?: error("Missing image input")), mapOf("uInput" to 0))
             "color:hue-shift" -> {
-                val degrees = parameters.int("degrees")
-                val shader = if (degrees == 0) FxShaders.COPY else FxShaders.HUE_SHIFT
+                hueRotationTurns = if (parameters.bool("autoRotate")) {
+                    val delta = frame.deltaTimeSeconds.coerceAtMost(.1f)
+                    (hueRotationTurns + delta * parameters.int("rotationSpeed") / 360f) % 1f
+                } else 0f
+                val turns = (parameters.int("degrees") / 360f + hueRotationTurns) % 1f
+                val shader = if (turns == 0f) FxShaders.COPY else FxShaders.HUE_SHIFT
                 passes.draw(shader, output, listOf(image ?: error("Missing image input")),
-                    mapOf("uInput" to 0, "uTurns" to degrees / 360f))
+                    mapOf("uInput" to 0, "uTurns" to turns))
             }
             "display:crt" -> {
                 val p = parameters
@@ -271,6 +276,7 @@ internal class BuiltinRuntime(
         lightning?.reset()
         rotozoomSmoothedBass = 0f
         rotozoomBeatMix = 0f
+        if (reason != FxDiscontinuity.PAUSED && reason != FxDiscontinuity.RESUMED) hueRotationTurns = 0f
         if (reason != FxDiscontinuity.PAUSED) {
             waterTimeSeconds = 0f
             rotozoomTimeSeconds = 0f
