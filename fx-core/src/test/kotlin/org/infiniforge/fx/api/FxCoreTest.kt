@@ -71,6 +71,23 @@ class FxCoreTest {
         assertTrue("distort:kaleidoscope" in BuiltinFx.byId)
     }
 
+    @Test fun hueShiftAcceptsGeneratorInputAndValidatesItsAngle() {
+        val hueShift = BuiltinFx.byId.getValue("color:hue-shift")
+        assertEquals(FxParameterValue.IntValue(0),
+            FxGraphValidator.validateParameters(hueShift, emptyMap()).getValue("degrees"))
+        assertFailsWith<FxGraphValidationException> {
+            FxGraphValidator.validateParameters(hueShift, mapOf("degrees" to FxParameterValue.IntValue(181)))
+        }
+        val graph = FxGraph(
+            "recolored-bolt",
+            listOf(FxNode("bolt", "generator:lightning-bolt"),
+                FxNode("hue", hueShift.id, mapOf("degrees" to FxParameterValue.IntValue(-120)))),
+            listOf(FxConnection("bolt", "hue", "image")),
+            "hue",
+        )
+        assertEquals(listOf("bolt", "hue"), FxGraphValidator.validate(graph, BuiltinFx.byId).orderedNodes.map { it.id })
+    }
+
     @Test fun fixedStepPlanBoundsCatchupAndResetsOnLongGaps() {
         val clock = FxFixedStepClock(stepSeconds = .01f, maxSteps = 3)
         assertEquals(0, clock.plan(0).steps)

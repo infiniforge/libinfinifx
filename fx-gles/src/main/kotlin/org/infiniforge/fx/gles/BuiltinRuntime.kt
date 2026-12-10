@@ -38,6 +38,12 @@ internal class BuiltinRuntime(
         val image = inputs["image"]
         when (effectId) {
             "core:passthrough" -> passes.draw(FxShaders.COPY, output, listOf(image ?: error("Missing image input")), mapOf("uInput" to 0))
+            "color:hue-shift" -> {
+                val degrees = parameters.int("degrees")
+                val shader = if (degrees == 0) FxShaders.COPY else FxShaders.HUE_SHIFT
+                passes.draw(shader, output, listOf(image ?: error("Missing image input")),
+                    mapOf("uInput" to 0, "uTurns" to degrees / 360f))
+            }
             "display:crt" -> {
                 val p = parameters
                 val mask = when (p.enum("mask")) {

@@ -78,6 +78,47 @@ internal object FxShaders {
         }
     """
 
+    const val HUE_SHIFT = """
+        #version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform sampler2D uInput;
+        uniform float uTurns;
+        uniform int uAlphaMode0;
+        uniform int uColorEncoding0;
+        uniform vec4 uUvRect0;
+        uniform int uOrientation0;
+        uniform int uOutputAlphaMode;
+        uniform int uOutputColorEncoding;
+        out vec4 fragColor;
+
+        vec3 rotateHue(vec3 rgb) {
+            float value = max(rgb.r, max(rgb.g, rgb.b));
+            float minimum = min(rgb.r, min(rgb.g, rgb.b));
+            float chroma = value - minimum;
+            if (chroma <= 0.000001) return rgb;
+
+            float sector;
+            if (value == rgb.r) sector = (rgb.g - rgb.b) / chroma;
+            else if (value == rgb.g) sector = 2.0 + (rgb.b - rgb.r) / chroma;
+            else sector = 4.0 + (rgb.r - rgb.g) / chroma;
+            float hue = sector / 6.0 + uTurns;
+            vec3 wheel = clamp(abs(fract(hue + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+            return minimum + chroma * wheel;
+        }
+
+        void main() {
+            vec4 src = fxToLinearPremul(texture(uInput, fxMapUv(vUv, uUvRect0, uOrientation0)),
+                                        uAlphaMode0, uColorEncoding0);
+            if (src.a > 0.000001) {
+                // Shift straight, display-referred RGB and re-premultiply in linear light.
+                vec3 rgb = fxSrgbEncode(src.rgb / src.a);
+                src.rgb = fxSrgbDecode(rotateHue(rgb)) * src.a;
+            }
+            fragColor = fxFromLinearPremul(src, uOutputAlphaMode, uOutputColorEncoding);
+        }
+    """
+
     const val CRT = """
         #version 300 es
         precision highp float;

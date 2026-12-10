@@ -25,6 +25,14 @@ object BuiltinFx {
             category = FxEffectCategory.TRANSFORMER, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
         ),
         FxEffectDescriptor(
+            id = "color:hue-shift", version = 1, title = "Hue shift",
+            description = "Rotates the hue of the preceding image while preserving saturation, value, and transparency.",
+            category = FxEffectCategory.TRANSFORMER, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
+            parameters = listOf(
+                i("degrees", 0, -180, 180, "degrees", "Rotate hues around the color wheel. Zero is neutral."),
+            ),
+        ),
+        FxEffectDescriptor(
             id = "display:crt", version = 2, title = "CRT phosphor mask",
             description = "Applies an anti-aliased output-space phosphor mask independent of source resolution. Shadow-mask mode uses triangular RGB dots; slot mode uses staggered vertical RGB slots; aperture grille uses continuous RGB stripes.",
             category = FxEffectCategory.DISPLAY, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
