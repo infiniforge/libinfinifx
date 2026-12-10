@@ -40,6 +40,7 @@ class FxDemoActivity : Activity() {
         val names = listOf(
             "neutral-pass-through", "crt-classic", "lcd-gameboy-dmg",
             "water-over-image", "heat-haze", "audio-fire-overlay",
+            "lightning-bolt", "lightning-spectrum", "lightning-beat",
         )
         val spinner = Spinner(this)
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, names)

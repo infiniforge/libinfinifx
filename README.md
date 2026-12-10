@@ -92,15 +92,15 @@ Preset JSON is versioned independently from the library package. See [preset sch
 
 Start at [docs/README.md](docs/README.md). It links architecture, API, rendering, effects, simulation, audio metadata, presets, app integration, compatibility, testing, roadmap, troubleshooting, and third-party provenance.
 
-## Lightning-spectrum generator
+## Lightning generators
 
-`generator:lightning-spectrum` is an original GLES generator that draws 16
-colored, jagged lightning bars across its full output width. It reads optional
-normalized `AudioFrameMetadata.bands`, emits a small autonomous preview when
-bands are missing, and produces a transparent premultiplied layer. Hosts can
-adjust gain, height, spacing, glow, and idle baseline through graph parameters.
-Use the `lightning-spectrum` preset directly or alpha-blend its output over an
-image. Shader-driver and device visual acceptance still need a GLES device.
+`generator:lightning-bolt` generates a strike between two normalized points.
+Its dim stepped leader travels to the destination and a bright return stroke
+traces the same channel in reverse before fading to the selected RGB afterglow.
+A host can drive the strike frame by frame through the age metadata channel.
+`generator:lightning-spectrum` maps normalized bands to 16 staggered strike
+heights. `generator:lightning-beat` picks new endpoints on audio onsets, with
+estimated beat phase as a fallback. See [the generator API](docs/api.md#lightning-generators).
 
 ## Stereoscopic images
 

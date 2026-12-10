@@ -1,101 +1,138 @@
 package org.infiniforge.fx.gles
 
-/** Original procedural lightning spectrum shader; the host supplies normalized bands and time. */
+/** Shared, original channel renderer for standalone, spectrum and beat strikes. */
 internal object LightningSpectrumShader {
     const val LIGHTNING_SPECTRUM = """
         #version 300 es
         precision highp float;
         in vec2 vUv;
-        uniform vec4 uBands0;
-        uniform vec4 uBands1;
-        uniform vec4 uBands2;
-        uniform vec4 uBands3;
-        uniform int uBandCount;
-        uniform int uAudioPresent;
-        uniform float uTime;
-        uniform float uSeed;
-        uniform float uGain;
+        uniform int uSpectrum;
+        uniform vec2 uSize;
+        uniform vec2 uStart;
+        uniform vec2 uEnd;
+        uniform vec3 uColor;
+        uniform float uPalette[24];
+        uniform int uPaletteSize;
+        uniform float uLevel[16];
+        uniform float uSeed[16];
+        uniform float uLeader[16];
+        uniform float uReturn[16];
+        uniform float uFlash[16];
+        uniform float uAfterglow[16];
+        uniform float uGlow;
         uniform float uMaxHeight;
         uniform float uBarGap;
-        uniform float uGlow;
-        uniform float uIdleHeight;
         uniform int uOutputAlphaMode;
         uniform int uOutputColorEncoding;
         out vec4 fragColor;
 
-        float hash(vec2 p) {
-            p = fract(p * vec2(123.34, 456.21) + uSeed);
-            p += dot(p, p + 45.32);
-            return fract(p.x * p.y);
+        float noisePoint(float index, float seed) {
+            vec3 p = fract(vec3(index, seed, index + seed) * vec3(.1031, .11369, .13787));
+            p += dot(p, p.yzx + 19.19);
+            return fract((p.x + p.y) * p.z) * 2.0 - 1.0;
         }
 
-        float sampleBand(int index) {
-            if (index < 4) return uBands0[index];
-            if (index < 8) return uBands1[index - 4];
-            if (index < 12) return uBands2[index - 8];
-            return uBands3[index - 12];
+        float angularNoise(float t, float frequency, float seed) {
+            float segment = t * frequency;
+            float whole = floor(segment);
+            return mix(noisePoint(whole, seed), noisePoint(whole + 1.0, seed), fract(segment));
         }
 
-        vec3 bandColor(float hue) {
-            return 0.42 + 0.58 * cos(6.2831853 * (hue + vec3(0.0, 0.34, 0.67)));
+        float channel(float t, float seed) {
+            float taper = min(1.0, min(t, 1.0 - t) * 6.0);
+            return taper * (.52 * angularNoise(t, 5.0, seed)
+                          + .33 * angularNoise(t, 13.0, seed + 31.0)
+                          + .15 * angularNoise(t, 43.0, seed + 62.0));
+        }
+
+        // Returns linear-light premultiplied coverage of a channel segment and its halo.
+        vec4 light(float distancePx, float radius, float strength, float white, float haloSize, vec3 color) {
+            float core = (1.0 - smoothstep(max(0.0, radius - .65), radius + .65, distancePx)) * strength;
+            float halo = exp(-distancePx / haloSize) * strength * uGlow * .37;
+            vec4 glow = vec4(color * halo, halo);
+            vec4 wire = vec4(mix(color, vec3(.93, .97, 1.0), white) * core, core);
+            return wire + glow * (1.0 - core);
+        }
+
+        vec4 bolt(vec2 start, vec2 end, float spread, int slot, vec3 color) {
+            float reach = uLeader[slot];
+            vec2 axis = end - start;
+            float lengthPx = length(axis);
+            if (reach <= 0.0 || lengthPx < .5) return vec4(0.0);
+
+            vec2 direction = axis / lengthPx;
+            vec2 relative = vUv * uSize - start;
+            float along = dot(relative, direction);
+            float across = dot(relative, vec2(-direction.y, direction.x));
+            float t = along / lengthPx;
+            float haloSize = min(10.0, 2.7 + .055 * spread);
+            float padding = haloSize * 5.0;
+            if (along < -padding || along > reach * lengthPx + padding ||
+                abs(across) > spread * 2.0 + padding) return vec4(0.0);
+
+            float seed = uSeed[slot];
+            float onPath = clamp(t, 0.0, reach);
+            float x = channel(onPath, seed) * spread;
+            float nearby = clamp(onPath + (onPath < .5 ? .004 : -.004), 0.0, 1.0);
+            float slope = (channel(nearby, seed) * spread - x) / max(.5, abs(nearby - onPath) * lengthPx);
+            float distancePx = length(vec2((across - x) * inversesqrt(1.0 + slope * slope),
+                                            (t - onPath) * lengthPx));
+            float front = uReturn[slot];
+            float lit = step(front - .003, onPath);
+            float pulse = lit * uFlash[slot];
+            float heat = uAfterglow[slot] * mix(lit, 1.0, step(front, .001));
+            float leaderTip = exp(-abs(t - reach) * 35.0) * (1.0 - step(.999, reach));
+            float leader = .10 * (1.0 - step(.999, reach) * lit);
+            float strength = clamp(leader + .12 * leaderTip +
+                                   .49 * heat + pulse, 0.0, 1.0);
+            float width = mix(.66, 1.7, pulse) * mix(.73, 1.0, 1.0 - onPath * onPath);
+            vec4 result = light(distancePx, width, strength, pulse, haloSize, color);
+
+            for (int branch = 0; branch < 3; ++branch) {
+                float b = float(branch);
+                float root = .19 + b * .22 + .07 * noisePoint(b, seed);
+                float span = .16 + .075 * noisePoint(b + 17.0, seed);
+                float forkT = (t - root) / span;
+                if (reach < root || forkT <= 0.0 || forkT >= 1.0) continue;
+                float side = noisePoint(b + 23.0, seed) < 0.0 ? -1.0 : 1.0;
+                float forkSpread = spread * (1.0 + .32 * noisePoint(b + 39.0, seed));
+                float forkX = channel(root, seed) * spread +
+                    forkSpread * (side * forkT + .45 * channel(forkT, seed + b * 11.0 + 89.0));
+                float revealed = smoothstep(forkT - .08, forkT + .08, (reach - root) / span);
+                float taper = (1.0 - forkT) * revealed;
+                float branchPulse = uFlash[slot] * step(front, root);
+                float branchLight = taper * (.22 * strength + .43 * branchPulse);
+                vec4 fork = light(abs(across - forkX), .75, branchLight, branchPulse * .5, haloSize * .64, color);
+                result += fork * (1.0 - result.a);
+            }
+            return result;
         }
 
         void main() {
-            const float bandsAcross = 16.0;
-            const float baseY = 0.025;
-            int slot = min(int(floor(vUv.x * bandsAcross)), 15);
-            float cellX = fract(vUv.x * bandsAcross);
-            float sourceBand = 0.0;
-            if (uBandCount > 0) {
-                int sourceIndex = min(int((float(slot) + 0.5) * float(uBandCount) / bandsAcross), uBandCount - 1);
-                sourceBand = sampleBand(sourceIndex);
+            vec2 start = uStart * uSize;
+            vec2 end = uEnd * uSize;
+            vec3 color = uColor;
+            float spread = min(length(end - start) * .16, min(uSize.x, uSize.y) * .19);
+            int slot = 0;
+            float edge = 1.0;
+            if (uSpectrum != 0) {
+                float bandX = vUv.x * 16.0;
+                slot = clamp(int(bandX), 0, 15);
+                float cell = uSize.x / 16.0;
+                float center = (float(slot) + .5) * cell;
+                start = vec2(center, max(2.0, uSize.y * .025));
+                end = start + vec2(0.0, uSize.y * .95 * uMaxHeight * uLevel[slot]);
+                spread = min(cell * (.39 - .37 * uBarGap), length(end - start) * .19);
+                edge = 1.0 - smoothstep(.33 - .3 * uBarGap, .5, abs(bandX - float(slot) - .5));
+                if (uPaletteSize > 0) {
+                    int index = (slot % uPaletteSize) * 3;
+                    color = vec3(uPalette[index], uPalette[index + 1], uPalette[index + 2]);
+                } else {
+                    color = .52 + .48 * cos(6.2831853 * (float(slot) / 16.0 + vec3(0.0, .67, .34)));
+                }
             }
-            float idlePulse = 0.72 + 0.28 * sin(uTime * 2.1 + float(slot) * 1.73 + uSeed * 6.28318);
-            float level = uAudioPresent == 1
-                ? clamp(pow(max(sourceBand, 0.0), 0.68) * uGain, 0.0, 1.0)
-                : uIdleHeight * idlePulse;
-            // Keep a readable autonomous floor even when the analyzer returns a present-but-silent band array.
-            level = max(level, uIdleHeight);
-            float height = uMaxHeight * (0.035 + level * 0.92);
-            float y = (vUv.y - baseY) / max(height, 0.0001);
-            float insideHeight = step(0.0, y) * step(y, 1.0);
-            float edgeJitter = (hash(vec2(float(slot), floor(y * 22.0 + uTime * 8.0))) - 0.5) * 0.06;
-            float halfWidth = max(0.02, 0.5 * (1.0 - uBarGap));
-            float jaggedHalfWidth = max(0.015, halfWidth + edgeJitter);
-            float body = (1.0 - smoothstep(jaggedHalfWidth - 0.012, jaggedHalfWidth + 0.012, abs(cellX - 0.5))) * insideHeight;
-
-            float segment = y * 17.0 + uTime * 5.0;
-            float segmentIndex = floor(segment);
-            float segmentPhase = smoothstep(0.12, 0.88, fract(segment));
-            float noiseA = hash(vec2(float(slot) + 7.0, segmentIndex));
-            float noiseB = hash(vec2(float(slot) + 7.0, segmentIndex + 1.0));
-            float zigzag = mix(noiseA, noiseB, segmentPhase) - 0.5;
-            float spine = 0.5 + 0.14 * sin(y * 15.0 + uTime * 2.7 + float(slot) * 1.91) + zigzag * 0.48;
-            float coreDistance = abs(cellX - spine);
-            float core = (1.0 - smoothstep(0.018, 0.065, coreDistance)) * insideHeight;
-            float halo = exp(-coreDistance * 34.0) * insideHeight;
-
-            float forkStartA = 0.24 + 0.24 * hash(vec2(float(slot), 3.0));
-            float forkStartB = 0.63 + 0.18 * hash(vec2(float(slot), 9.0));
-            float forkYA = y - forkStartA;
-            float forkYB = y - forkStartB;
-            float forkXA = spine + forkYA * (hash(vec2(float(slot), 4.0)) < 0.5 ? -1.45 : 1.45);
-            float forkXB = spine + forkYB * (hash(vec2(float(slot), 8.0)) < 0.5 ? -1.2 : 1.2);
-            float forkA = (1.0 - smoothstep(0.012, 0.04, abs(cellX - forkXA))) * step(0.0, forkYA) * step(forkYA, 0.20) * insideHeight;
-            float forkB = (1.0 - smoothstep(0.010, 0.034, abs(cellX - forkXB))) * step(0.0, forkYB) * step(forkYB, 0.15) * insideHeight;
-            float flicker = 0.68 + 0.32 * sin(uTime * 31.0 + float(slot) * 5.7 + noiseA * 9.0);
-            float activity = max(level, 0.08) * flicker;
-
-            float hue = fract(float(slot) / bandsAcross + 0.03 * sin(uTime * 0.18));
-            vec3 color = bandColor(hue);
-            float electric = clamp((core + 0.62 * (forkA + forkB)) * activity * uGlow, 0.0, 1.0);
-            float alpha = clamp(body * (0.28 + 0.42 * level) * uGlow + electric + halo * activity * uGlow * 0.13, 0.0, 1.0);
-            vec3 electricColor = mix(color, vec3(0.84, 0.96, 1.0), clamp(core * 0.86 + (forkA + forkB) * 0.42, 0.0, 1.0));
-            vec3 premultiplied = clamp(
-                color * body * 0.46 + electricColor * electric + vec3(0.46, 0.76, 1.0) * halo * activity * uGlow * 0.13,
-                vec3(0.0), vec3(alpha)
-            );
-            fragColor = fxFromLinearPremul(vec4(premultiplied, alpha), uOutputAlphaMode, uOutputColorEncoding);
+            vec4 value = bolt(start, end, spread, slot, color) * edge;
+            fragColor = fxFromLinearPremul(value, uOutputAlphaMode, uOutputColorEncoding);
         }
     """
 }

@@ -12,6 +12,12 @@ object BuiltinFx {
     private fun v(name: String, default: List<Float>, min: Float, max: Float, description: String) =
         FxParameterDescriptor(name, FxParameterType.VECTOR, FxParameterValue.VectorValue(default), min, max, description = description)
 
+    private val strikeStyle = listOf(
+        v("afterglowColor", listOf(.12f, .42f, 1f), 0f, 1f, "Linear RGB color of the fading channel."),
+        f("afterglowSeconds", .34f, .08f, .8f, "seconds", "Duration of the visible channel after the return stroke."),
+        f("glow", 1f, 0f, 2f, description = "Intensity of the colored halo around the channel."),
+    )
+
     val descriptors = listOf(
         FxEffectDescriptor(
             id = "core:passthrough", version = 1, title = "Pass through",
@@ -115,17 +121,36 @@ object BuiltinFx {
             ),
         ),
         FxEffectDescriptor(
-            id = "generator:lightning-spectrum", version = 1, title = "Lightning spectrum",
-            description = "Draws a full-width, 16-band frequency graph as animated colored lightning on a transparent layer.",
+            id = "generator:lightning-spectrum", version = 2, title = "Lightning spectrum",
+            description = "Maps 16 frequency bands to the height of staggered lightning strikes.",
             category = FxEffectCategory.GENERATOR, inputPorts = emptyList(),
-            metadataInterests = setOf("audio.bands"),
+            metadataInterests = setOf("audio.bands", "fx.palette"), needsHistory = true,
             parameters = listOf(
                 f("gain", 2.6f, 0f, 5f, description = "Amplification applied to normalized spectrum bands."),
                 f("maxHeight", .88f, .1f, 1f, description = "Maximum lightning column height as a fraction of the output."),
                 f("barGap", .14f, 0f, .4f, description = "Space between adjacent full-width frequency columns."),
-                f("glow", .9f, 0f, 2f, description = "Colored body, electric core, and fork brightness."),
-                f("idleHeight", .04f, 0f, .2f, description = "Small autonomous baseline when spectrum bands are absent or silent."),
+                f("glow", .9f, 0f, 2f, description = "Intensity of the colored halo around each channel."),
+                f("idleHeight", .04f, 0f, .2f, description = "Minimum band height. Zero lets silent bands disappear."),
             ),
+        ),
+        FxEffectDescriptor(
+            id = "generator:lightning-bolt", version = 1, title = "Lightning bolt",
+            description = "Draws a stepped leader from start to end, a bright reverse stroke, then a colored afterglow.",
+            category = FxEffectCategory.GENERATOR, inputPorts = emptyList(),
+            metadataInterests = setOf("fx.lightning.ageSeconds"),
+            parameters = listOf(
+                v("start", listOf(.36f, .94f), 0f, 1f, "Start X/Y in output coordinates, with Y increasing upward."),
+                v("end", listOf(.64f, .08f), 0f, 1f, "End X/Y in output coordinates, with Y increasing upward."),
+                f("periodSeconds", 2.4f, 1.2f, 8f, "seconds", "Time between strikes when no explicit strike age is supplied."),
+                b("reflash", true, "Add a weaker second return stroke along the same channel."),
+            ) + strikeStyle,
+        ),
+        FxEffectDescriptor(
+            id = "generator:lightning-beat", version = 1, title = "Beat lightning",
+            description = "Strikes between randomized endpoints on audio transients or estimated beats.",
+            category = FxEffectCategory.GENERATOR, inputPorts = emptyList(), needsHistory = true,
+            metadataInterests = setOf("audio.onset", "audio.bpm", "audio.beatPhase"),
+            parameters = strikeStyle,
         ),
         FxEffectDescriptor(
             id = "generator:oscilloscope", version = 1, title = "Audio oscilloscope",

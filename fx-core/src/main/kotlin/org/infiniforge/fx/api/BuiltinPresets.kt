@@ -31,8 +31,16 @@ object BuiltinPresets {
         FxPreset("album-art-rotozoom", "Legacy preset name for generic image rotation and zoom with optional audio metadata response.", chain("album-art-rotozoom", "distort:rotozoom")),
         FxPreset("kaleidoscope", "Eight-sector reflected image kaleidoscope.", chain("kaleidoscope", "distort:kaleidoscope")),
         FxPreset(
-            "lightning-spectrum", "Full-width colored lightning frequency bars driven by optional normalized audio bands.",
+            "lightning-spectrum", "Sixteen columns of lightning strikes sized by normalized audio bands.",
             FxGraph("lightning-spectrum", listOf(FxNode("spectrum", "generator:lightning-spectrum")), emptyList(), "spectrum"),
+        ),
+        FxPreset(
+            "lightning-bolt", "Stepped leader and bright return stroke between configurable endpoints.",
+            FxGraph("lightning-bolt", listOf(FxNode("bolt", "generator:lightning-bolt")), emptyList(), "bolt"),
+        ),
+        FxPreset(
+            "lightning-beat", "Randomized strikes driven by audio onsets or estimated beat phase.",
+            FxGraph("lightning-beat", listOf(FxNode("beat", "generator:lightning-beat")), emptyList(), "beat"),
         ),
         FxPreset(
             "audio-oscilloscope", "Audio waveform on a glowing transparent line, with an idle preview when waveform data is absent.",

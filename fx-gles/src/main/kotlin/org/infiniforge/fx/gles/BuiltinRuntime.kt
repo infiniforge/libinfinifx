@@ -16,6 +16,11 @@ internal class BuiltinRuntime(
     private val heat: HeatSimulation? = if (effectId == "distort:heat-ripple" || effectId == "generator:fire") {
         HeatSimulation(passes, surfaces)
     } else null
+    private val lightning = when (effectId) {
+        "generator:lightning-spectrum", "generator:lightning-bolt", "generator:lightning-beat" ->
+            LightningRuntime(effectId, passes)
+        else -> null
+    }
     private var waterTimeSeconds = 0f
     private var rotozoomTimeSeconds = 0f
     private var rotozoomSmoothedBass = 0f
@@ -156,39 +161,8 @@ internal class BuiltinRuntime(
                 val sim = heat ?: error("Fire simulation was not prepared")
                 sim.render(frame, inputs, output, parameters, fire = true)
             }
-            "generator:lightning-spectrum" -> {
-                val bands = frame.audio?.bands.orEmpty()
-                fun bandGroup(start: Int) = FloatArray(4) { index -> bands.getOrNull(start + index) ?: 0f }
-                val hasBands = bands.isNotEmpty()
-                val time = (frame.presentationTimeNanos % 600_000_000_000L) / 1_000_000_000f
-                val seedBits = frame.randomSeed xor (frame.randomSeed ushr 32)
-                val seed = (seedBits and 0xffffL) / 65535f
-                passes.draw(LightningSpectrumShader.LIGHTNING_SPECTRUM, output, emptyList(), mapOf(
-                    "uBands0" to bandGroup(0),
-                    "uBands1" to bandGroup(4),
-                    "uBands2" to bandGroup(8),
-                    "uBands3" to bandGroup(12),
-                    "uBandCount" to minOf(16, bands.size),
-                    "uAudioPresent" to if (hasBands) 1 else 0,
-                    "uTime" to time,
-                    "uSeed" to seed,
-                    "uGain" to parameters.float("gain"),
-                    "uMaxHeight" to parameters.float("maxHeight"),
-                    "uBarGap" to parameters.float("barGap"),
-                    "uGlow" to parameters.float("glow"),
-                    "uIdleHeight" to parameters.float("idleHeight"),
-                    "uOutputAlphaMode" to when (output.alphaMode) {
-                        FxAlphaMode.OPAQUE -> 0
-                        FxAlphaMode.STRAIGHT -> 1
-                        FxAlphaMode.PREMULTIPLIED -> 2
-                    },
-                    "uOutputColorEncoding" to when (output.colorEncoding) {
-                        FxColorEncoding.LINEAR -> 0
-                        FxColorEncoding.SRGB -> 1
-                        FxColorEncoding.UNKNOWN -> 2
-                    },
-                ))
-            }
+            "generator:lightning-spectrum", "generator:lightning-bolt", "generator:lightning-beat" ->
+                checkNotNull(lightning).render(frame, output, parameters)
             "generator:oscilloscope" -> {
                 val audio = frame.audio
                 val waveform = audio?.waveform.orEmpty()
@@ -288,6 +262,7 @@ internal class BuiltinRuntime(
 
     override fun reset(reason: FxDiscontinuity) {
         heat?.reset(reason)
+        lightning?.reset()
         rotozoomSmoothedBass = 0f
         rotozoomBeatMix = 0f
         if (reason != FxDiscontinuity.PAUSED) {
@@ -444,13 +419,13 @@ private class HeatSimulation(
     }
 }
 
-private fun Map<String, FxParameterValue>.float(name: String) =
+internal fun Map<String, FxParameterValue>.float(name: String) =
     (get(name) as? FxParameterValue.FloatValue)?.value ?: error("Missing float parameter '$name'")
 private fun Map<String, FxParameterValue>.int(name: String) =
     (get(name) as? FxParameterValue.IntValue)?.value ?: error("Missing int parameter '$name'")
-private fun Map<String, FxParameterValue>.bool(name: String) =
+internal fun Map<String, FxParameterValue>.bool(name: String) =
     (get(name) as? FxParameterValue.BoolValue)?.value ?: error("Missing boolean parameter '$name'")
 private fun Map<String, FxParameterValue>.enum(name: String) =
     (get(name) as? FxParameterValue.EnumValue)?.value ?: error("Missing enum parameter '$name'")
-private fun Map<String, FxParameterValue>.vector(name: String) =
+internal fun Map<String, FxParameterValue>.vector(name: String) =
     (get(name) as? FxParameterValue.VectorValue)?.values ?: error("Missing vector parameter '$name'")

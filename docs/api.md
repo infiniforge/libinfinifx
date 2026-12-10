@@ -90,23 +90,33 @@ resize requires positive dimensions within the queried maximum and resets effect
 
 FxPresetJson is in fx-gles because it uses Android's org.json. encode(FxPreset): String and decode(String): FxPreset support schema version 1 only. Size is limited to 256 Ki characters, node count 64, edge count 128, vector length 1–4. Decoding checks structure and schema; run FxGraphValidator against BuiltinFx.byId before execution. See [presets](presets.md).
 
-### Lightning spectrum
+### Lightning generators
 
-`generator:lightning-spectrum` is a no-input generator with optional
-`FxFrameInput.audio.bands`. It maps up to sixteen normalized bands from low to
-high frequency into columns spanning the entire destination width. The shader
-adds a colored bar body, an animated jagged lightning core, short forks, and a
-glow halo, then emits a transparent premultiplied layer. Missing or silent
-bands leave a small configurable idle baseline so a preview remains visible.
-The effect does not analyze audio or need source imagery; when composing over an
-image, connect its output to the `overlay` input of `composite:blend`.
+The lightning generators emit transparent layers. Each strike keeps a seeded
+channel through the stepped leader, reverse return stroke, and afterglow.
 
-Its descriptor parameters are `gain` (default 2.6, range 0–5), `maxHeight`
-(default 0.88, range 0.1–1), `barGap` (default 0.14, range 0–0.4), `glow`
-(default 0.9, range 0–2), and `idleHeight` (default 0.04, range 0–0.2). All
-ranges are normalized output fractions except gain and glow. Animation is
-clock-driven and reproducible for matching timestamps, seed, metadata, and
-backend within normal GPU precision limits.
+- `generator:lightning-bolt` takes normalized `start` and `end` X/Y vectors,
+  with Y increasing from the bottom. It uses `periodSeconds` and the frame clock
+  for automatic repetition. A host can send `FxLightningStrike.AGE_CHANNEL`
+  (`fx.lightning.ageSeconds`) in `FxFrameInput.channels` to sample a single
+  strike. Set the channel to zero at strike start, advance in seconds, and
+  change `randomSeed` for a new path. Negative ages yield a clear layer.
+  Identical endpoints yield a clear layer. `reflash` adds a weaker return
+  stroke on the same path.
+- `generator:lightning-spectrum` maps up to 16 normalized audio bands from low
+  to high frequency. `gain` scales the band levels, `maxHeight` scales their
+  height, `barGap` adjusts spacing, `glow` controls the halo, and `idleHeight`
+  sets the floor and missing-data preview. Set `idleHeight` to zero to let
+  silent bands fade out. The optional `fx.palette.count` and
+  `fx.palette.color.<index>.<r|g|b>` channels specify up to eight sRGB colors.
+- `generator:lightning-beat` starts a strike at new endpoints when it receives
+  an onset. The estimated phase wrap supplies a fallback during active audio
+  when recent onsets are unavailable. Repeated event IDs are consumed once
+  per node. Reset history at track changes and seeks.
+
+The standalone and beat generators take `afterglowColor` in linear RGB,
+`afterglowSeconds`, and `glow`. `FxLightningStrike.sample` exposes the same
+leader and return timing to code that needs to sample strike phases directly.
 
 ## Stereo input and presentation
 
