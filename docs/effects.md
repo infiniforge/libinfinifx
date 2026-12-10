@@ -23,6 +23,8 @@ Descriptors are available from `BuiltinFx.descriptors`/`byId`; `BuiltinFx.availa
 
 Each descriptor lists audio interests, history requirement, capability, predictable passes and deterministic-input flag. Water/time-based outputs are deterministic for the same delta sequence and parameters. Heat/fire additionally depend on private simulation state, seed, and the same timestamp/metadata sequence. Floating-point results may differ across GPUs.
 
+The lightning generators share a seeded, multiscale channel with shorter forks around a competing leader. Large bolts add secondary filaments and a streamer near the destination. The return stroke lights each branch as it passes its junction, with a hot core and two scales of bloom. The spectrum keeps the branch footprint within each frequency column. The timing slows the strike so the sequence is visible at playback frame rates. [National Weather Service slow-motion lightning reference](https://www.weather.gov/safety/lightning-science-slow-motion-flashes).
+
 Registered filter presets also include rotozoom and kaleidoscope; the `lightning-spectrum` preset exposes the audio-band generator as a standalone transparent layer. CRT mask family, direction, pitch and strength and LCD logical resolution, bit depth, tint, subpixel layout, and dark/light separator color are generic data parameters. These effects are stylized and do not claim hardware fidelity. Temporal CRT/LCD response, bloom and other filters remain planned.
 
 ## Stereo input and presentation
