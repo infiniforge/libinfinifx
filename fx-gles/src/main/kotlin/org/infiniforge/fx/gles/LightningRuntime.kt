@@ -6,6 +6,7 @@ import org.infiniforge.fx.api.FxLightningBeatTracker
 import org.infiniforge.fx.api.FxLightningStrike
 import org.infiniforge.fx.api.FxParameterValue
 import org.infiniforge.fx.api.FxRenderTarget
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
@@ -21,7 +22,7 @@ internal class LightningRuntime(private val effectId: String, private val passes
     private val returns = FloatArray(16)
     private val flashes = FloatArray(16)
     private val afterglows = FloatArray(16)
-    private val palette = FloatArray(24)
+    private val palette = FloatArray(levels.size * 3)
 
     fun render(frame: FxFrameInput, output: FxRenderTarget, parameters: Map<String, FxParameterValue>) {
         val now = frame.presentationTimeNanos
@@ -45,16 +46,7 @@ internal class LightningRuntime(private val effectId: String, private val passes
         )
         if (spectrum) {
             spectrumFrame(frame, seconds, parameters)
-            val channels = frame.channels.values
-            val count = (channels["fx.palette.count"]?.toInt() ?: 0).coerceIn(0, 8)
-            for (index in 0 until count) {
-                for ((component, key) in "rgb".withIndex()) {
-                    val srgb = (channels["fx.palette.color.$index.$key"] ?: 0f).coerceIn(0f, 1f)
-                    palette[index * 3 + component] = srgbToLinear(srgb)
-                }
-            }
-            uniforms["uPaletteSize"] = count
-            uniforms["uPalette[0]"] = palette
+            uniforms["uPalette[0]"] = spectrumPalette(frame.channels.values)
             uniforms["uLevel[0]"] = levels
             uniforms["uMaxHeight"] = parameters.float("maxHeight")
             uniforms["uBarGap"] = parameters.float("barGap")
@@ -88,6 +80,22 @@ internal class LightningRuntime(private val effectId: String, private val passes
             uniforms["uColor"] = parameters.vector("afterglowColor").toFloatArray()
         }
         passes.draw(LightningSpectrumShader.LIGHTNING_SPECTRUM, output, emptyList(), uniforms)
+    }
+
+    private fun spectrumPalette(channels: Map<String, Float>): FloatArray {
+        val count = (channels["fx.palette.count"]?.toInt() ?: 0).coerceIn(0, 8)
+        if (count == 0) return DEFAULT_PALETTE
+        for (index in 0 until count) {
+            for ((component, key) in "rgb".withIndex()) {
+                val srgb = (channels["fx.palette.color.$index.$key"] ?: 0f).coerceIn(0f, 1f)
+                palette[index * 3 + component] = srgbToLinear(srgb)
+            }
+        }
+        for (slot in count until levels.size) {
+            val first = (slot % count) * 3
+            palette.copyInto(palette, slot * 3, first, first + 3)
+        }
+        return palette
     }
 
     private fun spectrumFrame(frame: FxFrameInput, seconds: Double, parameters: Map<String, FxParameterValue>) {
@@ -139,4 +147,14 @@ internal class LightningRuntime(private val effectId: String, private val passes
 
     private fun srgbToLinear(value: Float): Float = if (value <= .04045f) value / 12.92f
         else Math.pow((value + .055) / 1.055, 2.4).toFloat()
+
+    private companion object {
+        val DEFAULT_PALETTE = FloatArray(48).also { colors ->
+            val offsets = doubleArrayOf(0.0, .67, .34)
+            for (index in colors.indices) {
+                val hue = (index / 3) / 16.0
+                colors[index] = (.52 + .48 * cos(2.0 * Math.PI * (hue + offsets[index % 3]))).toFloat()
+            }
+        }
+    }
 }

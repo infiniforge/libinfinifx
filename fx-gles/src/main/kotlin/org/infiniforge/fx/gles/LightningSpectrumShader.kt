@@ -11,8 +11,7 @@ internal object LightningSpectrumShader {
         uniform vec2 uStart;
         uniform vec2 uEnd;
         uniform vec3 uColor;
-        uniform float uPalette[24];
-        uniform int uPaletteSize;
+        uniform float uPalette[48];
         uniform float uLevel[16];
         uniform float uSeed[16];
         uniform float uLeader[16];
@@ -211,12 +210,8 @@ internal object LightningSpectrumShader {
                 end = start + vec2(0.0, uSize.y * .95 * uMaxHeight * uLevel[slot]);
                 spread = min(cell * (.39 - .37 * uBarGap), length(end - start) * .19);
                 edge = 1.0 - smoothstep(.33 - .3 * uBarGap, .5, abs(bandX - float(slot) - .5));
-                if (uPaletteSize > 0) {
-                    int index = (slot % uPaletteSize) * 3;
-                    color = vec3(uPalette[index], uPalette[index + 1], uPalette[index + 2]);
-                } else {
-                    color = .52 + .48 * cos(6.2831853 * (float(slot) / 16.0 + vec3(0.0, .67, .34)));
-                }
+                int index = slot * 3;
+                color = vec3(uPalette[index], uPalette[index + 1], uPalette[index + 2]);
             }
             vec4 value = bolt(start, end, spread, slot, color) * edge;
             fragColor = fxFromLinearPremul(value, uOutputAlphaMode, uOutputColorEncoding);
