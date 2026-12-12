@@ -157,11 +157,15 @@ object BuiltinFx {
             ) + strikeStyle,
         ),
         FxEffectDescriptor(
-            id = "generator:lightning-beat", version = 1, title = "Beat lightning",
-            description = "Strikes between randomized endpoints on audio transients or estimated beats.",
+            id = "generator:lightning-beat", version = 2, title = "Beat lightning",
+            description = "Strikes between randomized endpoints on detected musical attacks.",
             category = FxEffectCategory.GENERATOR, inputPorts = emptyList(), needsHistory = true,
-            metadataInterests = setOf("audio.onset", "audio.bpm", "audio.beatPhase"),
-            parameters = strikeStyle,
+            metadataInterests = setOf("audio.onset"),
+            parameters = strikeStyle + listOf(
+                f("sensitivity", .66f, 0f, 1f, description = "Higher sensitivity accepts subtler attacks."),
+                i("cooldownMs", 52, 30, 400, "ms", "Minimum spacing between this layer’s strikes."),
+                f("strengthResponse", .8f, 0f, 1f, description = "How much attack strength changes strike size and brightness."),
+            ),
         ),
         FxEffectDescriptor(
             id = "generator:oscilloscope", version = 1, title = "Audio oscilloscope",

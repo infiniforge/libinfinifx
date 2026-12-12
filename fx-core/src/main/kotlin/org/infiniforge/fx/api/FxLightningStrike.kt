@@ -42,40 +42,47 @@ object FxLightningStrike {
     private val EMPTY = Frame(0f, 1f, 0f, 0f)
 }
 
-/** Per-node trigger for timestamped transients, with estimated tempo phase as a fallback. */
+/** Presentation-clock trigger policy for one beat-lightning layer. */
 class FxLightningBeatTracker {
     private val cursor = FxEventCursor()
     private var lastStrike = -1L
-    private var lastOnset = -1L
-    private var previousPhase: Float? = null
 
-    /** Returns the strike start timestamp when a new channel should be generated. */
-    fun update(nowNanos: Long, audio: AudioFrameMetadata?): Long? {
-        val previous = previousPhase
-        val phase = audio?.beatPhase
-        previousPhase = phase
-        if (audio == null) return null
+    fun update(nowNanos: Long, audio: AudioFrameMetadata?): Long? =
+        select(nowNanos, audio, .66f, 52, null, "")?.timestampNanos
 
-        val onset = audio.onsetEvents.filter { nowNanos - it.timestampNanos in 0L..120_000_000L }
-            .maxByOrNull { it.id }
-            ?.takeIf { cursor.accept(it.id) }
-        if (onset != null) lastOnset = onset.timestampNanos
-        if (lastStrike >= 0L && nowNanos - lastStrike < 165_000_000L) return null
-
-        // Prefer measured transients while they are arriving at the estimated tempo.
-        val tempo = audio.bpm
-        val tempoBeat = previous != null && phase != null && previous - phase > .5f && tempo != null &&
-            (lastOnset < 0L || nowNanos - lastOnset > 90_000_000_000.0 / tempo) &&
-            maxOf(audio.rms, audio.lowEnergy, audio.peak) > .015f
-        if (onset == null && !tempoBeat) return null
-        lastStrike = nowNanos
-        return nowNanos
+    fun select(
+        nowNanos: Long,
+        audio: AudioFrameMetadata?,
+        sensitivity: Float,
+        cooldownMs: Int,
+        observer: FxTriggerObserver?,
+        nodeId: String,
+    ): FxAudioEvent? {
+        var accepted: FxAudioEvent? = null
+        val minimum = .81f - sensitivity * .68f
+        for (event in audio?.onsetEvents.orEmpty()) {
+            if (event.timestampNanos > nowNanos) break
+            if (!cursor.accept(event.id)) continue
+            val confidence = event.onset?.confidence ?: 1f
+            val salience = .62f * event.strength + .38f * confidence
+            val result = when {
+                nowNanos - event.timestampNanos > 120_000_000L -> FxTriggerResult.LATE
+                salience < minimum -> FxTriggerResult.BELOW_SENSITIVITY
+                lastStrike >= 0 && event.timestampNanos - lastStrike < cooldownMs * 1_000_000L -> FxTriggerResult.COOLDOWN
+                accepted != null -> FxTriggerResult.FRAME_COLLISION
+                else -> FxTriggerResult.ACCEPTED
+            }
+            if (result == FxTriggerResult.ACCEPTED) {
+                lastStrike = event.timestampNanos
+                accepted = event
+            }
+            observer?.decision(nodeId, event, nowNanos, result)
+        }
+        return accepted
     }
 
     fun reset() {
         cursor.reset()
         lastStrike = -1L
-        lastOnset = -1L
-        previousPhase = null
     }
 }

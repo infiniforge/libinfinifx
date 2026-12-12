@@ -6,7 +6,7 @@ Package root: org.infiniforge.fx.api. The GLES backend is org.infiniforge.fx.gle
 
 FxTexture(name, width, height, target, alphaMode, colorEncoding, sampling, uvRect, orientationDegrees) describes an existing nonzero texture name. The host owns creation/deletion and must keep it alive through render. Only TEXTURE_2D is accepted by the current backend. Frame geometry overrides the texture's uvRect/orientationDegrees for the primary source. When a chain starts with a filter or an unconnected blend base, the host may supply a snapshot of the current screen here. Capture/copy that screen into a separate 2D texture; the library never samples the framebuffer it is writing.
 
-FxFrameInput(presentationTimeNanos, deltaTimeSeconds, frameIndex, geometry, sourceTexture, audio, channels, workingColorSpace, randomSeed, text) is one immutable-by-convention frame snapshot. The constructor rejects negative timestamps/frame indices, invalid delta, nonpositive dimensions, and source-size mismatch. presentationTimeNanos is a monotonic nanosecond render/presentation clock. Advance it when the host wants temporal effects to evolve, even when the image pixels are static. deltaTimeSeconds is bounded by each time-based effect; the water effect uses it for autonomous animation.
+FxFrameInput(presentationTimeNanos, deltaTimeSeconds, frameIndex, geometry, sourceTexture, audio, channels, workingColorSpace, randomSeed, text, onsetEpoch, triggerObserver) is one immutable-by-convention frame snapshot. The constructor rejects negative timestamps/frame indices, invalid delta, nonpositive dimensions, and source-size mismatch. presentationTimeNanos is a monotonic nanosecond render/presentation clock. Advance it when the host wants temporal effects to evolve, even when the image pixels are static. deltaTimeSeconds is bounded by each time-based effect; the water effect uses it for autonomous animation.
 
 `FxTextInput(value, positionSeconds, durationSeconds)` is optional host-supplied text and item timeline data for text-aware generators. `generator:lightning-spectrum` consumes up to 16 normalized audio bands. `generator:oscilloscope` consumes up to 128 signed waveform samples normalized to [-1,1] from the same immutable `FxFrameInput.audio` snapshot; no live analyzer or subscription is created. Hosts may omit waveform samples, in which case the oscilloscope draws its small idle trace. It contains no player, view, bitmap, or Android UI state. Hosts choose and supply the current source data through the independent `sourceTexture`, `text`, `audio`, and namespaced `channels` frame fields; InfiniFX owns processing and rendering.
 
@@ -46,7 +46,7 @@ val graph = FxGraph(
 
 Here the blend uses the current screen as its base, places the spectrum over it, and passes that result to CRT. Graph links determine the order; node-list order does not.
 
-FxEventCursor accepts each monotonically increasing host event ID once and can be reset at a track/seek boundary. Built-in heat/fire nodes use an independent cursor per node.
+FxEventCursor accepts each monotonically increasing host event ID once and can be reset at a track/seek boundary. Built-in heat, fire and beat-lightning nodes use independent cursors. Changing `onsetEpoch` invalidates beat-lightning history without resetting the rest of the graph. The optional `triggerObserver` receives per-node beat-lightning decisions on the render thread.
 
 ## Engine lifecycle
 

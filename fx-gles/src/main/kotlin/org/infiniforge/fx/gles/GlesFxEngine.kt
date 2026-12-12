@@ -263,7 +263,7 @@ class GlesFxEngine(
         val current = runtimes[nodeId]
         if (current != null && current.first == descriptor.id) return current.second
         current?.second?.close()
-        return BuiltinRuntime(descriptor.id, passes, pool).also { runtimes[nodeId] = descriptor.id to it }
+        return BuiltinRuntime(descriptor.id, passes, pool, nodeId).also { runtimes[nodeId] = descriptor.id to it }
     }
 
     private fun pruneRuntimes(active: Map<String, FxNode>) {

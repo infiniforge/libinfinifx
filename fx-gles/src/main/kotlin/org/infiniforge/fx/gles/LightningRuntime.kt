@@ -11,10 +11,15 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
-internal class LightningRuntime(private val effectId: String, private val passes: GlesPassRenderer) {
+internal class LightningRuntime(
+    private val effectId: String,
+    private val passes: GlesPassRenderer,
+    private val nodeId: String,
+) {
     private val spectrum = effectId == "generator:lightning-spectrum"
     private val beatTracker = FxLightningBeatTracker()
     private var beat: RandomStrike? = null
+    private var onsetEpoch = -1L
     private var clockOrigin = -1L
     private val levels = FloatArray(16)
     private val seeds = FloatArray(16)
@@ -53,19 +58,36 @@ internal class LightningRuntime(private val effectId: String, private val passes
         } else {
             val afterglow = parameters.float("afterglowSeconds")
             val strike = if (effectId == "generator:lightning-beat") {
-                beatTracker.update(now, frame.audio)?.let { startTime ->
-                    val rng = Random(frame.randomSeed xor startTime)
+                if (onsetEpoch != frame.onsetEpoch) {
+                    onsetEpoch = frame.onsetEpoch
+                    beatTracker.reset()
+                    beat = null
+                }
+                val hit = beatTracker.select(now, frame.audio, parameters.float("sensitivity"),
+                    parameters.int("cooldownMs"), frame.triggerObserver, nodeId)
+                if (hit != null) {
+                    val rng = Random(frame.randomSeed xor hit.timestampNanos xor nodeId.hashCode().toLong())
+                    val startX = .12f + rng.nextFloat() * .76f
+                    val startY = .76f + rng.nextFloat() * .20f
+                    val endX = .10f + rng.nextFloat() * .80f
+                    val endY = .05f + rng.nextFloat() * .34f
+                    val intensity = 1f - parameters.float("strengthResponse") * (1f - hit.strength) * .7f
+                    val reach = .55f + intensity * .45f
                     beat = RandomStrike(
-                        startTime,
-                        floatArrayOf(.12f + rng.nextFloat() * .76f, .76f + rng.nextFloat() * .20f),
-                        floatArrayOf(.10f + rng.nextFloat() * .80f, .05f + rng.nextFloat() * .34f),
-                        rng.nextFloat() * 511f,
+                        hit.timestampNanos, floatArrayOf(startX, startY),
+                        floatArrayOf(startX + (endX - startX) * reach, startY + (endY - startY) * reach),
+                        rng.nextFloat() * 511f, intensity,
                     )
                 }
                 beat ?: return passes.clear(output, a = if (output.alphaMode == FxAlphaMode.OPAQUE) 1f else 0f)
             } else null
             if (strike != null) {
-                setFrame(0, (now - strike.startNanos) / 1_000_000_000f, afterglow, strike.seed)
+                // Align the bright return stroke with the hit. The standalone bolt
+                // keeps the full stepped-leader animation.
+                val age = (now - strike.startNanos) / 1_000_000_000f + FxLightningStrike.LEADER_SECONDS
+                setFrame(0, age, afterglow, strike.seed)
+                flashes[0] *= strike.intensity
+                afterglows[0] *= strike.intensity
                 uniforms["uStart"] = strike.start
                 uniforms["uEnd"] = strike.end
             } else {
@@ -137,7 +159,7 @@ internal class LightningRuntime(private val effectId: String, private val passes
         levels.fill(0f)
     }
 
-    private data class RandomStrike(val startNanos: Long, val start: FloatArray, val end: FloatArray, val seed: Float)
+    private data class RandomStrike(val startNanos: Long, val start: FloatArray, val end: FloatArray, val seed: Float, val intensity: Float)
 
     private fun seed(value: Long): Float {
         // Fold nearby cycle/slot IDs into unrelated channel seeds without per-band RNG allocation.

@@ -29,25 +29,50 @@ class FxLightningStrikeTest {
         assertTrue(repeated.flash > single.flash)
     }
 
-    @Test fun onsetEventsAreConsumedOnceAndTempoFallbackRequiresAudio() {
+    @Test fun resultsReflectActualPerLayerDecisionsAndIgnoreTempoPhase() {
         val tracker = FxLightningBeatTracker()
-        val onset = FxAudioEvent(1L, 1_000_000_000L, .8f)
-        fun snapshot(now: Long, phase: Float?, event: FxAudioEvent? = null, rms: Float = .5f) =
-            AudioFrameMetadata(now, rms = rms, bpm = 120f, beatPhase = phase, onsetEvents = listOfNotNull(event))
-        fun update(now: Long, phase: Float?, event: FxAudioEvent? = null, rms: Float = .5f) =
-            tracker.update(now, snapshot(now, phase, event, rms))
+        val decisions = mutableListOf<Pair<Long, FxTriggerResult>>()
+        val observer = FxTriggerObserver { node, hit, _, result ->
+            assertEquals("foreground", node)
+            decisions += hit.id to result
+        }
+        fun hit(id: Long, ms: Long, strength: Float, confidence: Float = 1f) =
+            FxAudioEvent(id, ms * 1_000_000L, strength, FxOnsetFeatures(ms * 1000L, .3f, .8f, listOf(1f), confidence))
+        fun select(now: Long, vararg events: FxAudioEvent, phase: Float = .8f): FxAudioEvent? {
+            val nanos = now * 1_000_000L
+            return tracker.select(nanos, AudioFrameMetadata(nanos, rms = .75f, bpm = 120f, beatPhase = phase,
+                onsetEvents = events.toList()), .66f, 65, observer, "foreground")
+        }
+        val first = hit(1L, 1_000L, .81f)
+        assertNull(select(990, first))
+        assertTrue(decisions.isEmpty())
+        assertEquals(first, select(1_014, first))
+        assertNull(select(1_031, first, hit(2L, 1_030L, .8f)))
+        assertNull(select(1_095, hit(3L, 1_090L, .21f, .25f)))
+        val next = hit(4L, 1_110L, .8f)
+        assertEquals(next, select(1_112, next))
+        assertNull(select(1_610, hit(5L, 1_450, .9f)))
+        assertNull(select(1_980, phase = .92f))
+        assertNull(select(2_010, phase = .02f))
+        assertEquals(listOf(
+            1L to FxTriggerResult.ACCEPTED, 2L to FxTriggerResult.COOLDOWN,
+            3L to FxTriggerResult.BELOW_SENSITIVITY, 4L to FxTriggerResult.ACCEPTED, 5L to FxTriggerResult.LATE,
+        ), decisions)
+        val independent = FxLightningBeatTracker()
+        val subtle = hit(6L, 2_050, .35f, .3f)
+        val audio = AudioFrameMetadata(2_050_000_000L, onsetEvents = listOf(subtle))
+        assertNotNull(independent.select(audio.timestampNanos, audio, .95f, 30, null, "background"))
+        assertNull(tracker.select(audio.timestampNanos, audio, .25f, 30, null, "foreground"))
+    }
 
-        assertNotNull(update(1_014_000_000L, .1f, onset))
-        assertNull(update(1_030_000_000L, .12f, onset))
-        assertNull(update(1_460_000_000L, .92f))
-        assertNull(update(1_510_000_000L, .02f))
-        assertNull(update(1_970_000_000L, .95f))
-        assertNotNull(update(2_015_000_000L, .03f))
-        assertNull(update(2_470_000_000L, .94f, rms = 0f))
-        assertNull(update(2_520_000_000L, .04f, rms = 0f))
-        assertNull(tracker.update(2_600_000_000L, null))
-        tracker.reset()
-        assertNull(update(2_900_000_000L, null, onset))
+    @Test fun defaultCooldownAllowsTwoFastSeparateAttacks() {
+        val tracker = FxLightningBeatTracker()
+        val first = FxAudioEvent(1, 1_000_000_000L, .8f)
+        val next = FxAudioEvent(2, 1_056_000_000L, .8f)
+        for (hit in listOf(first, next)) {
+            val now = hit.timestampNanos + 5_000_000L
+            assertEquals(hit.timestampNanos, tracker.update(now, AudioFrameMetadata(now, onsetEvents = listOf(hit))))
+        }
     }
 
     @Test fun standaloneAndBeatPresetsAreSourceIndependent() {

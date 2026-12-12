@@ -12,13 +12,14 @@ internal class BuiltinRuntime(
     private val effectId: String,
     private val passes: GlesPassRenderer,
     private val surfaces: SurfacePool,
+    nodeId: String,
 ) : FxEffectRuntime {
     private val heat: HeatSimulation? = if (effectId == "distort:heat-ripple" || effectId == "generator:fire") {
         HeatSimulation(passes, surfaces)
     } else null
     private val lightning = when (effectId) {
         "generator:lightning-spectrum", "generator:lightning-bolt", "generator:lightning-beat" ->
-            LightningRuntime(effectId, passes)
+            LightningRuntime(effectId, passes, nodeId)
         else -> null
     }
     private var hueRotationTurns = 0f
@@ -433,7 +434,7 @@ private class HeatSimulation(
 
 internal fun Map<String, FxParameterValue>.float(name: String) =
     (get(name) as? FxParameterValue.FloatValue)?.value ?: error("Missing float parameter '$name'")
-private fun Map<String, FxParameterValue>.int(name: String) =
+internal fun Map<String, FxParameterValue>.int(name: String) =
     (get(name) as? FxParameterValue.IntValue)?.value ?: error("Missing int parameter '$name'")
 internal fun Map<String, FxParameterValue>.bool(name: String) =
     (get(name) as? FxParameterValue.BoolValue)?.value ?: error("Missing boolean parameter '$name'")

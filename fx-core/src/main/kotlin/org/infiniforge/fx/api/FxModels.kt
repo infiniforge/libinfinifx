@@ -49,9 +49,31 @@ data class FxGeometry(
     val orientedSourceHeight: Int get() = if (displayOrientationDegrees == 90 || displayOrientationDegrees == 270) sourceWidth else sourceHeight
 }
 
-/** Stable timestamped event; reusing a frame snapshot must not replay it. */
-data class FxAudioEvent(val id: Long, val timestampNanos: Long, val strength: Float) {
+/** Measurements produced by the host's musical onset detector, in increasing frequency order. */
+class FxOnsetFeatures(
+    val mediaTimeUs: Long,
+    val coverage: Float,
+    val steepness: Float,
+    bandDistribution: List<Float>,
+    val confidence: Float,
+) {
+    val bandDistribution: List<Float> = Collections.unmodifiableList(bandDistribution.take(AudioFrameMetadata.MAX_BANDS))
+}
+
+/** Stable event mapped to the host presentation clock. Reusing a snapshot must not replay it. */
+data class FxAudioEvent @JvmOverloads constructor(
+    val id: Long,
+    val timestampNanos: Long,
+    val strength: Float,
+    val onset: FxOnsetFeatures? = null,
+) {
     init { require(id >= 0 && timestampNanos >= 0 && strength.isFinite() && strength in 0f..1f) }
+}
+
+enum class FxTriggerResult { ACCEPTED, BELOW_SENSITIVITY, COOLDOWN, LATE, FRAME_COLLISION }
+
+fun interface FxTriggerObserver {
+    fun decision(nodeId: String, event: FxAudioEvent, renderTimeNanos: Long, result: FxTriggerResult)
 }
 
 /** Per-effect cursor for host-assigned, monotonically increasing audio event IDs. */
@@ -96,6 +118,10 @@ class AudioFrameMetadata @JvmOverloads constructor(
     val beatPhase = beatPhase?.takeIf(Float::isFinite)?.let { ((it % 1f) + 1f) % 1f }
     val waveform: List<Float> = Collections.unmodifiableList(waveform.take(MAX_WAVEFORM_SAMPLES).map(::signedUnit))
 
+    fun withOnsets(events: List<FxAudioEvent>): AudioFrameMetadata =
+        AudioFrameMetadata(timestampNanos, rms, peak, bands, lowEnergy, midEnergy, highEnergy,
+            spectralFlux, events, bpm, beatPhase, waveform)
+
     init { require(timestampNanos >= 0) }
     companion object {
         const val MAX_BANDS = 64
@@ -129,6 +155,8 @@ data class FxFrameInput(
     val workingColorSpace: FxWorkingColorSpace = FxWorkingColorSpace.LINEAR_SRGB,
     val randomSeed: Long = 0L,
     val text: FxTextInput? = null,
+    val onsetEpoch: Long = 0,
+    val triggerObserver: FxTriggerObserver? = null,
 ) {
     init {
         require(presentationTimeNanos >= 0 && frameIndex >= 0)

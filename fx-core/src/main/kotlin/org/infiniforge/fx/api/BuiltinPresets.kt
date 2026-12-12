@@ -39,7 +39,7 @@ object BuiltinPresets {
             FxGraph("lightning-bolt", listOf(FxNode("bolt", "generator:lightning-bolt")), emptyList(), "bolt"),
         ),
         FxPreset(
-            "lightning-beat", "Randomized strikes driven by audio onsets or estimated beat phase.",
+            "lightning-beat", "Randomized strikes driven by audio onsets.",
             FxGraph("lightning-beat", listOf(FxNode("beat", "generator:lightning-beat")), emptyList(), "beat"),
         ),
         FxPreset(
