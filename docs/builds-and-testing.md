@@ -146,3 +146,4 @@ change the standalone build requirements.
 
 - PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew :fx-core:compileKotlin :fx-gles:assembleDebug --no-daemon --max-workers=1 --console=plain -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2` — Kotlin compilation and GLES AAR assembly completed.
 - No unit tests or separate GLSL syntax check were run for this update. On-device shader compilation and visual confirmation remain pending.
+- PASS (consumer build): InfiniMedia `:assembleDebug` completed against this pinned library revision. No consumer unit tests were run for this update.

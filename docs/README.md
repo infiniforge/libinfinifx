@@ -1,6 +1,6 @@
 # Documentation index
 
-Current maturity: source implementation includes pass-through, compositing, CRT/LCD, water/heat, demoscene-style, audio-lifted cellular fire, rotozoom, kaleidoscope, a host-text scroller, and audio visualization generators. Built-in filters and generators are discoverable through fx-core. Earlier recorded builds compiled the GLES AAR and sample APK; the latest lightning-spectrum, audio-generator, and cellular-fire shader changes still need source-level syntax and device visual acceptance. The graph effects still need device acceptance; separate stereo GPU/API evidence is recorded in builds and testing.
+Current maturity: source implementation includes pass-through, compositing, CRT/LCD, water/heat, cellular fire, rotozoom, kaleidoscope, a host-text scroller, and audio visualization generators. The 2026-12-08 heat-ripple visibility update compiled in fx-core and the GLES AAR, and the consuming InfiniMedia APK assembled against it. No unit tests or separate GLSL syntax check were run for that update; shader-driver and visual acceptance remain pending. Earlier stereo GPU/API evidence is recorded in builds and testing.
 
 - [Architecture](architecture.md) — modules, graph execution, state ownership, and design limits.
 - [Stereoscopic images](stereoscopic-images.md) — stereo conversion, tilt viewing, emulator detection and frame capture.
@@ -9,7 +9,7 @@ Current maturity: source implementation includes pass-through, compositing, CRT/
 - [Effects](effects.md) — implemented descriptors, defaults, ranges, and limitations.
 - [Simulation](simulation.md) — heat field, procedural water surface, stepping, and reset policy.
 - [Audio metadata](audio-metadata.md) — units, events, sanitization, and host mapping.
-- [Presets](presets.md) — schema-v1 JSON and the ten example graphs.
+- [Presets](presets.md) — schema-v1 JSON and the thirteen example graphs.
 - [Integration](integration.md) — source dependency setup and app-specific future integration boundaries.
 - [Builds and testing](builds-and-testing.md) — exact commands, shader syntax helper, and recorded evidence.
 - [Compatibility](compatibility.md) — SDK/GLES support, budgets, schema compatibility, and unsupported targets.

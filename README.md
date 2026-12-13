@@ -2,11 +2,11 @@
 
 A standalone Android library for composable GLES 3.0 image effects, simulation fields, and texture compositing. It owns shader passes and per-node GPU state. Host apps own input textures, EGL lifecycle, media clocks, audio analysis, display layout, file formats, and UI.
 
-## Initial implementation status
+## Implementation status
 
 The repository contains a portable Kotlin API/graph validator and a GLES 3.0 Android backend. Built-ins include pass-through, output-space CRT phosphor masks, logical-resolution LCD simulation, rotozoom, kaleidoscope, procedural water refraction, node-local heat-ripple and demoscene-style cellular-fire simulations, full-width lightning-spectrum, waveform oscilloscope, audio-parametric curve, plasma, and host-text scroller generators, plus alpha/additive layer composition. Thirteen JSON examples and a runnable Android sample are included.
 
-The prior effect/geometry update passed portable tests, Android AAR/sample assembly, and glslang checks for rotozoom, kaleidoscope, and graph geometry. The current text-scroller/catalog addition passes fx-core compilation, GLES AAR assembly, and sample APK assembly. Its shader source has not received a separate glslang check, and the Infinimedia host adapter is a separate checkout. Visual correctness, device lifecycle, and performance of the effect graphs are **not verified on device**. Stereo conversion has separate headless GPU/API evidence below. See [roadmap](docs/roadmap.md) and [build evidence](docs/builds-and-testing.md).
+The latest documented library change adds a moving multiscale shimmer to heat-ripple. On 2026-12-08, fx-core compilation and GLES AAR assembly passed, and the consuming InfiniMedia APK also assembled against this revision. No unit tests or separate GLSL syntax check were run for the heat-ripple update; shader-driver behavior and visual correctness remain **unverified on device**. Stereo conversion has separate headless GPU/API evidence. Earlier build details are in [builds and testing](docs/builds-and-testing.md); current status is in the [roadmap](docs/roadmap.md).
 
 ## Standalone build
 
@@ -70,11 +70,16 @@ See [API](docs/api.md) for exact lifecycle and error behavior. The sample Activi
 - lcd-gameboy-dmg
 - water-over-image
 - heat-haze
-- audio-fire-overlay
 - album-art-rotozoom (legacy preset name for generic rotozoom)
 - kaleidoscope
-- text-scroller
 - lightning-spectrum
+- lightning-bolt
+- lightning-beat
+- audio-oscilloscope
+- audio-parametric-curve
+- plasma
+- text-scroller
+- audio-fire-overlay
 
 Preset JSON is versioned independently from the library package. See [preset schema and examples](docs/presets.md).
 

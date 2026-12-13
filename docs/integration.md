@@ -24,10 +24,31 @@ The included build substitutes this coordinate with its source project. Pin an e
 
 ## Infinimedia
 
-Infinimedia consumes the pinned `fx-gles` source dependency in `modules/viewer-audio`. Its app-owned `FxArtworkView` creates and closes `GlesFxEngine` on its GLES 3 render thread, uploads bitmap artwork to a host-owned `GL_TEXTURE_2D`, and draws into its transparent Android surface. Media chooses which current item data to supply (for example an image texture, text frame, or frequency-graph modulation); InfiniFX owns reusable generation, filtering, and compositing. `RandomFxPipeline` currently creates a two-stage DAG from built-in filter IDs and replaces one stage with a different random effect when the playlist visual item changes. This random policy is temporary test behavior; it is isolated from the renderer and can later be replaced with deliberate effect selection without changing the library contracts.
+Infinimedia pins this source dependency in `dependencies.lock.json` and includes
+it as a Gradle composite under `modules/viewer-audio`. Its app-owned
+`FxArtworkView` owns a GLES 3 render thread, uploads audio artwork to a host-owned
+`GL_TEXTURE_2D`, and draws graph output into a transparent TextureView. The
+ordered `FxEffectPipeline` starts with Audio Line Art:
+`generator:parametric-curve → generator:oscilloscope →
+generator:lightning-spectrum → distort:rotozoom → distort:kaleidoscope`.
+Artwork enters only through the app-owned `generator:image`; Media does not
+capture the current screen or system wallpaper for use as a source texture.
+The wallpaper shown behind fullscreen audio is an Android underlay, outside the
+FX graph. Filters before the first generator are currently omitted by Media's
+graph builder, even though the editor allows insertion at that position.
 
-The host maps the existing smoothed 16 spectrum bands and VU readings from libinfinisound's PCM analysis path into normalized `AudioFrameMetadata` RMS/peak and low/mid/high bands. It does not add a second audio analyzer or synthesize onset/beat events. Rotozoom can respond to energy now; hosts that already have stable beat/onset events may pass their timestamp and unique event IDs. Animated image, video (`GL_TEXTURE_EXTERNAL_OES` in the current playback path), and ANSI presentation remain on their existing paths; the current FX backend accepts only `GL_TEXTURE_2D`. The original artwork view remains a fallback under the effects surface. No player UI, playback logic, or app source is imported by this library.
-
+The host forwards the existing normalized bands, VU readings, up to 128 signed
+waveform samples, BPM estimate, playback-position-derived beat phase, and
+available onset events through `AudioFrameMetadata`. The app adapter applies
+manual gain or optional smooth auto gain; it does not run a second analyzer.
+InfiniFX performs no audio capture or analysis. The selectable text-scroller
+built-in currently lacks a host-provided `FxTextInput` in Media, so that stage
+cannot render there yet. Static images, animated images, video
+(`GL_TEXTURE_EXTERNAL_OES` in the current playback path), ANSI, and ANSI Music
+remain on their existing presentation paths. The FX backend accepts
+`GL_TEXTURE_2D` only. The player-console `VisualizerView` is not a fallback layer
+under the FX surface. No player UI, playback logic, or app source is imported by
+the library.
 ## InfiniPlay
 
 InfiniPlay owns Libretro cadence, source resolution, aspect handling, screen composition, and touch mapping. Its final screen split is app-owned; the libinfinifx output should be placed where InfiniPlay chooses. Never move/scale DS/3DS coordinates in FX.

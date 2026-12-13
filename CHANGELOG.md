@@ -3,6 +3,7 @@
 ## 0.1.1 — Unreleased
 
 - Make water crests less regular with smooth, moving value-noise domain warping and an adjustable irregularity control.
+- Add moving, aspect-correct multiscale shimmer noise to heat-ripple refraction and use the simulated heat field to strengthen distortion near its lower plume.
 - Replace the source-raster CRT treatment with resolution-independent output-space aperture-grille, shadow-mask, and slot-mask shaders.
 - Replace the source-resolution LCD palette remap with a configurable logical pixel grid, 1/2/4/8-bit grayscale or color quantization, grayscale tint, and RGB/BGR vertical/horizontal subpixels.
 - Anti-alias LCD pixel and subpixel separators with output-footprint coverage; add a configurable light panel-tint or dark separator tone.
