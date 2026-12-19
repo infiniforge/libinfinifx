@@ -36,7 +36,7 @@ object BuiltinFx {
             ),
         ),
         FxEffectDescriptor(
-            id = "display:crt", version = 2, title = "CRT phosphor mask",
+            id = "display:crt", version = 3, title = "CRT phosphor mask",
             description = "Applies an anti-aliased output-space phosphor mask independent of source resolution. Shadow-mask mode uses triangular RGB dots; slot mode uses staggered vertical RGB slots; aperture grille uses continuous RGB stripes.",
             category = FxEffectCategory.DISPLAY, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
             parameters = listOf(
