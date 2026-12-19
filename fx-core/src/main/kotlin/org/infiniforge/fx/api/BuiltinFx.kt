@@ -42,12 +42,13 @@ object BuiltinFx {
             parameters = listOf(
                 e("mask", "shadow_mask", listOf("none", "aperture_grille", "shadow_mask", "slot_mask"), "Choose triangular RGB phosphor dots or a grille/slot stripe mask."),
                 e("orientation", "vertical", listOf("vertical", "horizontal"), "Direction of the RGB subpixel triads."),
+                e("subpixelOrder", "rgb", listOf("rgb", "bgr"), "Color order within each phosphor triad."),
                 f("maskStrength", .42f, 0f, 1f, description = "Mask blend; 1 applies full phosphor isolation and dark gaps."),
                 f("maskPitch", 1.5f, 1f, 16f, "output pixels", "Spacing of adjacent phosphors or stripes in output pixels."),
             ),
         ),
         FxEffectDescriptor(
-            id = "display:lcd", version = 3, title = "LCD panel",
+            id = "display:lcd", version = 4, title = "LCD panel",
             description = "Resamples the connected image to a configurable logical pixel grid, quantizes grayscale or color, and anti-aliases pixel and optional RGB subpixel gaps.",
             category = FxEffectCategory.DISPLAY, inputPorts = listOf(FxInputPort("image", fallbackToSource = true)),
             parameters = listOf(
@@ -55,8 +56,10 @@ object BuiltinFx {
                 i("logicalHeight", 144, 1, 4096, "pixels", "Number of simulated LCD pixels down the output."),
                 e("mode", "grayscale", listOf("grayscale", "color"), "Quantize linear-light luminance with a tint, or quantize RGB color."),
                 e("grayscaleBits", "2", listOf("1", "2", "4", "8"), "Grayscale bit depth; used in grayscale mode."),
-                e("colorBits", "8", listOf("1", "2", "4", "8"), "Bits per color channel; used in color mode."),
-                v("grayscaleTint", listOf(.32f, .72f, .35f), 0f, 1f, "Linear RGB tint multiplier for grayscale mode."),
+                e("colorBits", "8", listOf("1", "2", "4", "5", "6", "8"), "Bits per color channel; used in color mode."),
+                v("grayscaleTint", listOf(.32f, .72f, .35f), 0f, 1f, "Legacy linear RGB light-color tint for grayscale mode."),
+                v("grayscaleDarkColor", listOf(0f, 0f, 0f), 0f, 1f, "Linear RGB color for the darkest monochrome pixel."),
+                v("grayscaleLightColor", listOf(.32f, .72f, .35f), 0f, 1f, "Linear RGB color for the lightest monochrome pixel and light panel gaps."),
                 e("subpixelLayout", "none", listOf("none", "rgb_vertical", "bgr_vertical", "rgb_horizontal", "bgr_horizontal"), "LCD subpixel order and direction within each logical pixel."),
                 f("pixelGap", .04f, 0f, .4f, description = "Separator width as a fraction of each logical pixel; edges are coverage anti-aliased."),
                 e("pixelGapTone", "lightest", listOf("darkest", "lightest"), "Separator fill: darkest for emissive/black-matrix gaps, or the panel's brightest backlight tint for filter-style displays."),

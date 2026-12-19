@@ -129,6 +129,7 @@ internal object FxShaders {
         uniform float uMaskPitch;
         uniform int uMask;
         uniform int uOrientation;
+        uniform int uBgrOrder;
         uniform int uAlphaMode0;
         uniform int uColorEncoding0;
         uniform vec4 uUvRect0;
@@ -212,6 +213,7 @@ internal object FxShaders {
                     if (uMask == 0) phosphor = vec3(1.0);
                 }
             }
+            if (uBgrOrder != 0) phosphor = phosphor.bgr;
             phosphor = mix(vec3(1.0), phosphor, uMaskStrength);
             fragColor = fxFromLinearPremul(vec4(src.rgb * phosphor, src.a), uOutputAlphaMode, uOutputColorEncoding);
         }
@@ -225,6 +227,8 @@ internal object FxShaders {
         uniform vec2 uLogicalSize;
         uniform vec2 uOutputSize;
         uniform vec3 uGrayscaleTint;
+        uniform vec3 uGrayscaleDarkColor;
+        uniform vec3 uGrayscaleLightColor;
         uniform int uMode;
         uniform int uGrayscaleBits;
         uniform int uColorBits;
@@ -277,15 +281,16 @@ internal object FxShaders {
                 float encoded = fxSrgbEncode(vec3(luminance)).r;
                 float quantized = quantizeSrgb(encoded, uGrayscaleBits);
                 float gray = fxSrgbDecode(vec3(quantized)).r;
-                color = vec3(gray) * clamp(uGrayscaleTint, vec3(0.0), vec3(1.0));
+                color = mix(clamp(uGrayscaleDarkColor, vec3(0.0), vec3(1.0)),
+                            clamp(uGrayscaleLightColor, vec3(0.0), vec3(1.0)), gray);
             } else {
                 color = quantizeColor(straight, uColorBits);
             }
 
             float gap = clamp(uPixelGap, 0.0, 0.4);
             vec3 gapColor = uPixelGapTone == 1
-                ? (uMode == 0 ? clamp(uGrayscaleTint, vec3(0.0), vec3(1.0)) : vec3(1.0))
-                : vec3(0.0);
+                ? (uMode == 0 ? clamp(uGrayscaleLightColor, vec3(0.0), vec3(1.0)) : vec3(1.0))
+                : (uMode == 0 ? clamp(uGrayscaleDarkColor, vec3(0.0), vec3(1.0)) : vec3(0.0));
             float activePixelWidth = 1.0 - gap;
             float pixelFillX = periodicBandCoverage(
                 logicalCoord.x, gap * 0.5, activePixelWidth, 1.0, fwidth(logicalCoord.x));

@@ -22,6 +22,8 @@ object BuiltinPresets {
             "mode" to FxParameterValue.EnumValue("grayscale"),
             "grayscaleBits" to FxParameterValue.EnumValue("2"),
             "grayscaleTint" to FxParameterValue.VectorValue(listOf(.32f, .72f, .35f)),
+            "grayscaleDarkColor" to FxParameterValue.VectorValue(listOf(.06f, .14f, .06f)),
+            "grayscaleLightColor" to FxParameterValue.VectorValue(listOf(.48f, .64f, .36f)),
             "subpixelLayout" to FxParameterValue.EnumValue("none"),
             "pixelGap" to FxParameterValue.FloatValue(.04f),
             "pixelGapTone" to FxParameterValue.EnumValue("lightest"),

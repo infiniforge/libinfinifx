@@ -70,6 +70,7 @@ internal class BuiltinRuntime(
                     "uMaskPitch" to p.float("maskPitch"),
                     "uMask" to mask,
                     "uOrientation" to orientation,
+                    "uBgrOrder" to if (p.enum("subpixelOrder") == "bgr") 1 else 0,
                 ))
             }
             "display:lcd" -> {
@@ -83,6 +84,8 @@ internal class BuiltinRuntime(
                     else -> 0
                 }
                 val tint = p.vector("grayscaleTint")
+                val darkColor = p.vector("grayscaleDarkColor")
+                val lightColor = p.vector("grayscaleLightColor")
                 val outputSize = floatArrayOf(
                     (output.width * (output.viewport.right - output.viewport.left)).coerceAtLeast(1f),
                     (output.height * (output.viewport.top - output.viewport.bottom)).coerceAtLeast(1f),
@@ -92,6 +95,8 @@ internal class BuiltinRuntime(
                     "uLogicalSize" to floatArrayOf(p.int("logicalWidth").toFloat(), p.int("logicalHeight").toFloat()),
                     "uOutputSize" to outputSize,
                     "uGrayscaleTint" to floatArrayOf(tint[0], tint[1], tint[2]),
+                    "uGrayscaleDarkColor" to floatArrayOf(darkColor[0], darkColor[1], darkColor[2]),
+                    "uGrayscaleLightColor" to floatArrayOf(lightColor[0], lightColor[1], lightColor[2]),
                     "uMode" to mode,
                     "uGrayscaleBits" to p.enum("grayscaleBits").toInt(),
                     "uColorBits" to p.enum("colorBits").toInt(),

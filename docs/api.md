@@ -126,3 +126,8 @@ resource ownership and depth-estimation limits. These APIs can feed the ordinary
 effect graph through an app-owned texture. Existing graph/preset schemas remain
 compatible. Stereo rendering preserves texture units 0–2 as well as the common
 GL state documented above.
+
+
+`display:lcd` version 4 also accepts `grayscaleDarkColor` and `grayscaleLightColor`, linear-RGB endpoint colors for quantized monochrome pixels. Light panel gaps use the light endpoint; dark gaps use the dark endpoint. `grayscaleTint` remains available for older graphs.
+
+`display:crt` accepts `subpixelOrder` (`rgb` or `bgr`) in addition to triad orientation.

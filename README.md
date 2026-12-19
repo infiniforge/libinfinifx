@@ -89,7 +89,7 @@ Preset JSON is versioned independently from the library package. See [preset sch
 - No global mutable effect state. Each heat/fire graph node owns its own heat field.
 - GLES 3.0 only. External OES textures require a host copy adapter and currently return an explicit unsupported-target result.
 - RGBA8 internal targets and a 128 MiB default pool budget; no float render-target dependency, CPU readback, Vulkan, AGSL, phosphor history, or LCD ghosting yet.
-- LCD grayscale tint is a stylized luminance remap. It cannot recover original indexed palette IDs from RGB input.
+- LCD monochrome dark/light RGB endpoints provide a stylized luminance remap. They cannot recover original indexed palette IDs from RGB input.
 - CRT mask families are artistic approximations, not claims about specific hardware measurements.
 - Maven artifacts have not been published. Consumers should pin the library source commit and use Gradle composite substitution; see [integration](docs/integration.md).
 
