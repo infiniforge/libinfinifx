@@ -71,6 +71,12 @@ Environment: Termux on Android, Linux aarch64, OpenJDK 21.0.13.1, Gradle 9.7.1 w
 - PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew --no-daemon :fx-core:compileKotlin :fx-gles:assembleDebug :sample:assembleDebug --max-workers=1 --console=plain -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2` — fx-core Kotlin compilation, GLES AAR assembly, and sample APK assembly completed.
 - No unit tests or separate GLSL syntax check were run for this update. The GLES driver shader compilation and fire appearance still need device review.
 
+## Display parameter schema update (2026-12-20)
+
+- PASS: `ANDROID_HOME=/data/data/com.termux/files/home/android-sdk ./gradlew :fx-core:test --max-workers=1 --console=plain` — display descriptor regression coverage passed.
+- PASS: `python3 scripts/validate-shaders.py` — 20 shader stages validated, including CRT and LCD. This checks source syntax and does not replace GLES driver compilation or device visual acceptance.
+- InfiniPlay now uses supported LCD dark-level and CRT phosphor-order parameters. Device rendering remains unverified in this run.
+
 ## Portable coverage
 
 FxCoreTest covers parameter ranges/defaults, branch/topological ordering, missing required inputs, cycle rejection, event ID dedup/reset, invalid metadata sanitization, and bounded fixed-step planning. FxPresetJsonTest covers all built-in preset round-trips, graph validation after decode, unsupported schema versions, and unknown-field rejection. These are not GPU shader tests.

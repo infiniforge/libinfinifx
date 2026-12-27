@@ -16,6 +16,8 @@ FxRenderTarget(framebufferName, width, height, attachedTextureName, alphaMode, c
 
 ## Graph, descriptors, and values
 
+Built-in display effects validate named parameters against their public descriptor schema. LCD accepts `grayscaleDarkColor` and `grayscaleLightColor`, retaining the legacy `grayscaleTint` parameter in its schema; CRT accepts RGB or BGR phosphor order. Hosts can validate parameter maps with `FxGraphValidator.validateParameters` before rendering so an unsupported name is caught at the integration boundary.
+
 - FxEffectDescriptor: stable namespaced ID and descriptor version, title/description/category, input ports, metadata interests, history/capability/pass-count hints, determinism flag, and typed parameter schema.
 - FxNode: ID, effect ID, parameter overrides, and enabled flag.
 - FxConnection(fromNodeId, toNodeId, inputPort): source-to-port edge. The source node ID is source. Explicit links take precedence; an unconnected port marked `fallbackToSource` receives the frame source texture. Built-in image/filter ports use this fallback, as does `composite:blend`'s `base` port.

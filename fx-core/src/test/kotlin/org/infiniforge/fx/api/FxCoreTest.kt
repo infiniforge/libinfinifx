@@ -18,6 +18,23 @@ class FxCoreTest {
         }
     }
 
+    @Test fun displayDescriptorsAcceptMonochromeColorsAndCrtOrder() {
+        val lcd = BuiltinFx.byId.getValue("display:lcd")
+        val lcdParameters = FxGraphValidator.validateParameters(lcd, mapOf(
+            "mode" to FxParameterValue.EnumValue("grayscale"),
+            "grayscaleDarkColor" to FxParameterValue.VectorValue(listOf(.06f, .14f, .06f)),
+            "grayscaleTint" to FxParameterValue.VectorValue(listOf(.48f, .64f, .36f)),
+        ))
+        assertEquals(FxParameterValue.VectorValue(listOf(.06f, .14f, .06f)), lcdParameters.getValue("grayscaleDarkColor"))
+        assertEquals(FxParameterValue.VectorValue(listOf(.48f, .64f, .36f)), lcdParameters.getValue("grayscaleTint"))
+
+        val crt = BuiltinFx.byId.getValue("display:crt")
+        val crtParameters = FxGraphValidator.validateParameters(crt, mapOf(
+            "subpixelOrder" to FxParameterValue.EnumValue("bgr"),
+        ))
+        assertEquals(FxParameterValue.EnumValue("bgr"), crtParameters.getValue("subpixelOrder"))
+    }
+
     @Test fun acceptsLayeredPresetAndOrdersDependencies() {
         val plan = FxGraphValidator.validate(BuiltinPresets.all.getValue("audio-fire-overlay").graph, BuiltinFx.byId)
         assertEquals(listOf("flame", "over"), plan.orderedNodes.map { it.id })

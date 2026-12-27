@@ -122,7 +122,10 @@ class GlesFxEngine(
                 passes.clear(normalized.target())
                 passes.draw(
                     FxShaders.COPY,
-                    normalized.target().copy(viewport = frame.geometry.displayRect.within(target.viewport)),
+                    // Normalize into the intermediate texture's own frame. The caller's
+                    // target viewport clips final output and must not shrink this source;
+                    // effects sample the normalized texture across their full local UVs.
+                    normalized.target().copy(viewport = frame.geometry.displayRect),
                     listOf(sourceTexture),
                     mapOf("uInput" to 0),
                 )
